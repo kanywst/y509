@@ -29,7 +29,7 @@ scoop bucket add kanywst https://github.com/kanywst/scoop-bucket
 scoop install kanywst/y509
 ```
 
-The repository moved from `kanywst/y509` to `dyokto/y509`. Releases up to v1.17.0 use the module path `github.com/kanywst/y509`; later releases use `github.com/dyokto/y509`. Homebrew and Scoop stay on `kanywst/tap` and `kanywst/scoop-bucket`.
+The repository moved from `kanywst/y509` to `dyokto/y509`. Releases up to v1.17.1 use the module path `github.com/kanywst/y509`; from v1.18.0 on it is `github.com/dyokto/y509`. If `go install github.com/kanywst/y509/cmd/y509@latest` fails with "module declares its path as", switch to the line above. Homebrew and Scoop stay on `kanywst/tap` and `kanywst/scoop-bucket`.
 
 [Releases](https://github.com/dyokto/y509/releases) also ship binaries for macOS, Linux and Windows, `.deb` and `.rpm` packages, checksums, cosign signatures and an SBOM.
 

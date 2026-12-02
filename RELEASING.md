@@ -4,7 +4,7 @@ Releases are cut by pushing a `v*` tag. `.github/workflows/release.yml` runs GoR
 
 ## Unreleased: module path change
 
-The repository moved from `kanywst/y509` to `dyokto/y509`, and `main` now declares `module github.com/dyokto/y509`. v1.17.0 is the last release under `github.com/kanywst/y509`. `go install github.com/kanywst/y509/cmd/y509@latest` keeps resolving to the highest `kanywst` version, so the next release has to go in this order.
+The repository moved from `kanywst/y509` to `dyokto/y509`, and `main` now declares `module github.com/dyokto/y509`. The latest release, v1.17.0, still declares `github.com/kanywst/y509`. The old and new paths share one set of tags, so once a tag with the new path exists, `go install github.com/kanywst/y509/cmd/y509@latest` resolves to it and fails with "module declares its path as: github.com/dyokto/y509". That break cannot be avoided without a separate repository for the old path. The order below makes it visible first: old-path users get a deprecation notice from v1.17.1, and v1.17.1 stays installable by its exact version.
 
 1. Cut a patch release (v1.17.1) from a branch off `v1.17.0` whose `go.mod` keeps the old path and marks it deprecated:
 
@@ -13,7 +13,7 @@ The repository moved from `kanywst/y509` to `dyokto/y509`, and `main` now declar
     module github.com/kanywst/y509
     ```
 
-    `go install github.com/kanywst/y509/cmd/y509@latest` then prints the deprecation message pointing at the new path. Cherry-pick the commit that pins every action to a full SHA (`ci: pin all actions to full commit SHAs`) onto that branch first; the `dyokto` org rejects workflows with unpinned actions, so the v1.17.0 release workflow would not start. Tag it on that branch, not on `main`.
+    `go get` and `go list -m -u` then report the old path as deprecated, with the new path in the message. Leave some time between this release and the next so the notice reaches people. Cherry-pick the commit that pins every action to a full SHA (`ci: pin all actions to full commit SHAs`) onto that branch first; the `dyokto` org rejects workflows with unpinned actions, so the v1.17.0 release workflow would not start. Tag it on that branch, not on `main`.
 
 2. Cut the first release with the new path from `main` (v1.18.0). Start the release notes with:
 
@@ -21,7 +21,13 @@ The repository moved from `kanywst/y509` to `dyokto/y509`, and `main` now declar
     go install github.com/dyokto/y509/cmd/y509@latest
     ```
 
-    followed by a note for packagers: the Go module path changed to `github.com/dyokto/y509`, and the `-X` ldflags paths changed to `github.com/dyokto/y509/internal/version.Version`, `.GitCommit` and `.BuildDate`.
+    then the pinned fallback for the old path:
+
+    ```text
+    go install github.com/kanywst/y509/cmd/y509@v1.17.1
+    ```
+
+    followed by a note that code importing `github.com/kanywst/y509/pkg/certificate` must change its imports to `github.com/dyokto/y509/pkg/certificate`, and a note for packagers: the Go module path changed to `github.com/dyokto/y509`, and the `-X` ldflags paths changed to `github.com/dyokto/y509/internal/version.Version`, `.GitCommit` and `.BuildDate`.
 
 Homebrew (`kanywst/tap`) and Scoop (`kanywst/scoop-bucket`) do not change.
 
