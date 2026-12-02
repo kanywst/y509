@@ -51,7 +51,7 @@ jobs:
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
 
       # SLSA build provenance for the release archives and packages.
-      # Verify with: gh attestation verify <artifact> -R kanywst/y509
+      # Verify with: gh attestation verify <artifact> -R dyokto/y509
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:

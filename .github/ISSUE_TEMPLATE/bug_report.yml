@@ -6,7 +6,7 @@ body:
     attributes:
       value: >-
         For a suspected vulnerability, do not use this form. Open a
-        [private advisory](https://github.com/kanywst/y509/security/advisories/new)
+        [private advisory](https://github.com/dyokto/y509/security/advisories/new)
         instead.
 
   - type: textarea

@@ -1,6 +1,6 @@
 # Roadmap
 
-Themes, not dates. Nothing here is a commitment; the [issue tracker](https://github.com/kanywst/y509/issues) is the source of truth.
+Themes, not dates. Nothing here is a commitment; the [issue tracker](https://github.com/dyokto/y509/issues) is the source of truth.
 
 y509 answers two questions: *does this chain verify*, and *was it served correctly*. A check belongs here only if it predicts a client failure. It is not a general TLS scanner.
 

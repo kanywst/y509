@@ -152,7 +152,7 @@ runs:
         tag="$Y509_VERSION"
         if [ "$tag" = "latest" ]; then
           tag=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
-            https://api.github.com/repos/kanywst/y509/releases/latest |
+            https://api.github.com/repos/dyokto/y509/releases/latest |
             sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -1)
         fi
         if [ -z "$tag" ]; then
@@ -160,7 +160,7 @@ runs:
         fi
         version="${tag#v}"
 
-        base="https://github.com/kanywst/y509/releases/download/${tag}"
+        base="https://github.com/dyokto/y509/releases/download/${tag}"
         asset="y509-${version}-${os}-${arch}.${archive}"
         checksums="y509-${version}-checksums.txt"
 

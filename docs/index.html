@@ -865,7 +865,7 @@ footer { padding-block: 44px 60px; color: var(--text-mute); font-size: 13.5px; }
       <a class="hide-sm" href="#where">Sources</a>
       <a class="hide-sm" href="#ci">CI</a>
       <a href="#install">Install</a>
-      <a class="gh" href="https://github.com/kanywst/y509">GitHub&nbsp;↗</a>
+      <a class="gh" href="https://github.com/dyokto/y509">GitHub&nbsp;↗</a>
     </div>
   </div>
 </nav>
@@ -894,7 +894,7 @@ footer { padding-block: 44px 60px; color: var(--text-mute); font-size: 13.5px; }
           <button class="copy" type="button" aria-label="Copy Scoop install command">copy</button>
         </div>
         <div class="install__row">
-          <div class="install__cmd"><span class="p">$</span><span data-cmd>go install github.com/kanywst/y509/cmd/y509@latest</span></div>
+          <div class="install__cmd"><span class="p">$</span><span data-cmd>go install github.com/dyokto/y509/cmd/y509@latest</span></div>
           <button class="copy" type="button" aria-label="Copy go install command">copy</button>
         </div>
         <div class="install__note"><span>macOS · Linux · Windows</span><span>·</span><span>Go 1.27+</span></div>
@@ -1180,7 +1180,7 @@ Chain as presented:
           </p>
           <div class="out" style="margin-top:22px">
             <div class="out__head">or as a step, without the jq</div>
-<pre><span class="k">- uses:</span> kanywst/y509@v1
+<pre><span class="k">- uses:</span> dyokto/y509@v1
   <span class="k">with:</span>
     <span class="k">target:</span> example.com:443
     <span class="k">fail-on:</span> untrusted,mis-served,expiring</pre>
@@ -1263,7 +1263,7 @@ Chain as presented:
           <p>Straight from source, Go 1.27 or newer.</p>
           <div class="install">
             <div class="install__row">
-              <div class="install__cmd"><span class="p">$</span><span data-cmd>go install github.com/kanywst/y509/cmd/y509@latest</span></div>
+              <div class="install__cmd"><span class="p">$</span><span data-cmd>go install github.com/dyokto/y509/cmd/y509@latest</span></div>
               <button class="copy" type="button" aria-label="Copy go install command">copy</button>
             </div>
           </div>
@@ -1272,7 +1272,7 @@ Chain as presented:
         <div class="get__card">
           <h3>Release archives</h3>
           <p>Every release attaches binaries for macOS, Linux and Windows, plus <code>.deb</code> and <code>.rpm</code> packages, with checksums, cosign signatures and a CycloneDX SBOM.</p>
-          <p style="margin-top:14px"><a class="btn" href="https://github.com/kanywst/y509/releases">Releases ↗</a></p>
+          <p style="margin-top:14px"><a class="btn" href="https://github.com/dyokto/y509/releases">Releases ↗</a></p>
         </div>
 
         <div class="get__card">
@@ -1280,10 +1280,11 @@ Chain as presented:
           <p>Archives carry SLSA build provenance. Check it before you run it.</p>
           <div class="install">
             <div class="install__row">
-              <div class="install__cmd"><span class="p">$</span><span data-cmd>gh attestation verify y509-*.tar.gz -R kanywst/y509</span></div>
+              <div class="install__cmd"><span class="p">$</span><span data-cmd>gh attestation verify y509-*.tar.gz -R dyokto/y509</span></div>
               <button class="copy" type="button" aria-label="Copy attestation verify command">copy</button>
             </div>
           </div>
+          <p>Releases up to v1.17.0 were built before the move from <code>kanywst/y509</code>; verify those with <code>-R kanywst/y509</code>.</p>
         </div>
       </div>
 
@@ -1319,8 +1320,8 @@ Chain as presented:
       <h2>Point it at a host.<br>See what it really sends.</h2>
       <p class="lede">Built on the Charm v2 stack: Bubble Tea, Lip Gloss, Bubbles and huh. Apache 2.0.</p>
       <div class="cta__row">
-        <a class="btn btn--fill" href="https://github.com/kanywst/y509">github.com/kanywst/y509</a>
-        <a class="btn" href="https://github.com/kanywst/y509/releases">Download</a>
+        <a class="btn btn--fill" href="https://github.com/dyokto/y509">github.com/dyokto/y509</a>
+        <a class="btn" href="https://github.com/dyokto/y509/releases">Download</a>
       </div>
     </div>
   </section>
@@ -1330,8 +1331,8 @@ Chain as presented:
 <footer class="wrap">
   <div class="foot">
     <span>© 2026 kanywst · Apache License 2.0</span>
-    <a href="https://github.com/kanywst/y509">Source</a>
-    <a href="https://github.com/kanywst/y509/issues">Issues</a>
+    <a href="https://github.com/dyokto/y509">Source</a>
+    <a href="https://github.com/dyokto/y509/issues">Issues</a>
     <a href="https://charm.land">Charm</a>
     <span class="foot__sp">made in the terminal</span>
   </div>

@@ -1,6 +1,6 @@
 # y509
 
-[![Go Report Card](https://goreportcard.com/badge/github.com/kanywst/y509)](https://goreportcard.com/report/github.com/kanywst/y509)
+[![Go Report Card](https://goreportcard.com/badge/github.com/dyokto/y509)](https://goreportcard.com/report/github.com/dyokto/y509)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Built with Bubble Tea](https://img.shields.io/badge/Built%20with-Bubble%20Tea-B7A0E8.svg)](https://github.com/charmbracelet/bubbletea)
 
@@ -20,7 +20,7 @@ brew install kanywst/tap/y509
 pkg install y509
 
 # Go 1.27+
-go install github.com/kanywst/y509/cmd/y509@latest
+go install github.com/dyokto/y509/cmd/y509@latest
 ```
 
 ```powershell
@@ -29,7 +29,9 @@ scoop bucket add kanywst https://github.com/kanywst/scoop-bucket
 scoop install kanywst/y509
 ```
 
-[Releases](https://github.com/kanywst/y509/releases) also ship binaries for macOS, Linux and Windows, `.deb` and `.rpm` packages, checksums, cosign signatures and an SBOM.
+The repository moved from `kanywst/y509` to `dyokto/y509`. Releases up to v1.17.0 use the module path `github.com/kanywst/y509`; later releases use `github.com/dyokto/y509`. Homebrew and Scoop stay on `kanywst/tap` and `kanywst/scoop-bucket`.
+
+[Releases](https://github.com/dyokto/y509/releases) also ship binaries for macOS, Linux and Windows, `.deb` and `.rpm` packages, checksums, cosign signatures and an SBOM.
 
 - **Windows:** without Scoop, unzip and put `y509.exe` on your `PATH`. Use Windows Terminal or any ANSI terminal. Completion: `y509 completion powershell`.
 - **FreeBSD:** maintained as the [`security/y509`](https://www.freshports.org/security/y509/) port. If the binary package has not reached your repo yet: `make -C /usr/ports/security/y509 install clean`.
@@ -264,11 +266,17 @@ Good for PCI DSS 4.0.1 inventories or finding RSA keys ahead of a post-quantum m
 Downloads a release binary, verifies its checksum, and fails the job on the findings you pick:
 
 ```yaml
-- uses: kanywst/y509@v1
+- uses: dyokto/y509@v1
   with:
     target: example.com:443
     fail-on: untrusted,mis-served,expiring
     expiry-days: 30
+```
+
+To pin the action to a commit instead of the moving `v1` tag:
+
+```yaml
+- uses: dyokto/y509@ce93d2f247ad8906c5ba7ce4467c2d2cba58241a # v1.17.0
 ```
 
 `mis-served` is the one other tools miss: a chain that verifies but breaks `curl`, Go and Java.
@@ -305,7 +313,7 @@ jobs:
       matrix:
         host: [www.example.com, api.example.com, smtp.example.com:587]
     steps:
-      - uses: kanywst/y509@v1
+      - uses: dyokto/y509@v1
         with:
           target: ${{ matrix.host }}
           fail-on: untrusted,mis-served,expiring
@@ -377,25 +385,39 @@ See [ROADMAP.md](ROADMAP.md) for plans and non-goals, and [CONTRIBUTING.md](CONT
 
 Releases include Sigstore-signed checksums, a CycloneDX SBOM and SLSA build provenance.
 
+Releases after v1.17.0 are signed by `https://github.com/dyokto/y509/.github/workflows/release.yml@refs/tags/<tag>`.
+
 Provenance:
 
 ```bash
-gh attestation verify y509-<version>-<os>-<arch>.tar.gz -R kanywst/y509
+gh attestation verify y509-<version>-<os>-<arch>.tar.gz -R dyokto/y509
 ```
 
 Checksums (signed keyless via GitHub OIDC, bundled in `y509-<version>-checksums.txt.sigstore.json`):
 
 ```bash
 TAG=v<version>
-gh release download "$TAG" -R kanywst/y509 -p '*-checksums.txt*'
+gh release download "$TAG" -R dyokto/y509 -p '*-checksums.txt*'
 
 cosign verify-blob \
   --bundle "y509-${TAG#v}-checksums.txt.sigstore.json" \
-  --certificate-identity-regexp 'https://github.com/kanywst/y509/.github/workflows/release.yml@refs/tags/' \
+  --certificate-identity-regexp '^https://github.com/dyokto/y509/.github/workflows/release.yml@refs/tags/' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
   "y509-${TAG#v}-checksums.txt"
 
 sha256sum -c "y509-${TAG#v}-checksums.txt" --ignore-missing
+```
+
+Releases up to v1.17.0 were built before the move. Download them with `-R kanywst/y509` (GitHub redirects either name) and verify them against the old identity:
+
+```bash
+gh attestation verify y509-<version>-<os>-<arch>.tar.gz -R kanywst/y509
+
+cosign verify-blob \
+  --bundle "y509-${TAG#v}-checksums.txt.sigstore.json" \
+  --certificate-identity-regexp '^https://github.com/kanywst/y509/.github/workflows/release.yml@refs/tags/' \
+  --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
+  "y509-${TAG#v}-checksums.txt"
 ```
 
 v1.0.2 and earlier ship a `.sig` and `.pem` instead. Verify those with `--signature` and `--certificate` on cosign 2.x (3.x dropped both flags).
