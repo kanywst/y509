@@ -2,7 +2,7 @@
 package main
 
 import (
-	"github.com/kanywst/y509/internal/cmd"
+	"github.com/dyokto/y509/internal/cmd"
 )
 
 func main() {

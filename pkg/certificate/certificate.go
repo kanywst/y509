@@ -19,7 +19,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/kanywst/y509/internal/textwidth"
+	"github.com/dyokto/y509/internal/textwidth"
 	"go.uber.org/zap"
 )
 

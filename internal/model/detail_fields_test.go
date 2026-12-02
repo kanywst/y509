@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kanywst/y509/pkg/certificate"
+	"github.com/dyokto/y509/pkg/certificate"
 )
 
 // richCert carries the fields the detail tabs used to drop on the floor, all of

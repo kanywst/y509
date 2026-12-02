@@ -5,9 +5,9 @@ GIT_COMMIT?=$(shell git rev-parse HEAD 2>/dev/null || echo "unknown")
 BUILD_DATE?=$(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
 
 # Go build flags
-LDFLAGS=-ldflags "-X github.com/kanywst/y509/internal/version.Version=$(VERSION) \
-                  -X github.com/kanywst/y509/internal/version.GitCommit=$(GIT_COMMIT) \
-                  -X github.com/kanywst/y509/internal/version.BuildDate=$(BUILD_DATE)"
+LDFLAGS=-ldflags "-X github.com/dyokto/y509/internal/version.Version=$(VERSION) \
+                  -X github.com/dyokto/y509/internal/version.GitCommit=$(GIT_COMMIT) \
+                  -X github.com/dyokto/y509/internal/version.BuildDate=$(BUILD_DATE)"
 
 # Default target
 .PHONY: all

@@ -7,8 +7,8 @@ import (
 	"os"
 	"strconv"
 
-	"github.com/kanywst/y509/internal/logger"
-	"github.com/kanywst/y509/pkg/certificate"
+	"github.com/dyokto/y509/internal/logger"
+	"github.com/dyokto/y509/pkg/certificate"
 	"github.com/spf13/cobra"
 	"go.uber.org/zap"
 )

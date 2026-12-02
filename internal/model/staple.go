@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/kanywst/y509/pkg/certificate"
+	"github.com/dyokto/y509/pkg/certificate"
 )
 
 // stapleTimeFormat is minute precision in UTC. A staple's freshness is the

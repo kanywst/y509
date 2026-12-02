@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"charm.land/lipgloss/v2"
-	"github.com/kanywst/y509/internal/config"
-	"github.com/kanywst/y509/pkg/certificate"
+	"github.com/dyokto/y509/internal/config"
+	"github.com/dyokto/y509/pkg/certificate"
 )
 
 func TestChainPositionLabelsLoneSelfSignedAsRoot(t *testing.T) {

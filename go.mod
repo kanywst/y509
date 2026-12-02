@@ -1,4 +1,4 @@
-module github.com/kanywst/y509
+module github.com/dyokto/y509
 
 go 1.27.4
 

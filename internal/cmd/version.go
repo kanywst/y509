@@ -4,7 +4,7 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/kanywst/y509/internal/version"
+	"github.com/dyokto/y509/internal/version"
 	"github.com/spf13/cobra"
 )
 

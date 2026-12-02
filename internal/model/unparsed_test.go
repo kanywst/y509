@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"charm.land/bubbles/v2/list"
-	"github.com/kanywst/y509/pkg/certificate"
+	"github.com/dyokto/y509/pkg/certificate"
 )
 
 func failureFixture() certificate.ParseFailure {

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kanywst/y509/pkg/certificate"
+	"github.com/dyokto/y509/pkg/certificate"
 )
 
 // testChain builds a real three-level chain -- root CA, intermediate CA, leaf --
