@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kanywst/y509/pkg/certificate"
+	"github.com/dyokto/y509/pkg/certificate"
 )
 
 // pemOf returns the nth PEM block of a bundle, re-encoded on its own, so a test

@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"charm.land/lipgloss/v2"
-	"github.com/kanywst/y509/internal/version"
+	"github.com/dyokto/y509/internal/version"
 )
 
 // Threshold constants for ASCII art display sizes

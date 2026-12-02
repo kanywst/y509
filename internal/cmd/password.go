@@ -5,7 +5,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/kanywst/y509/pkg/certificate"
+	"github.com/dyokto/y509/pkg/certificate"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 )

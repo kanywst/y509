@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/kanywst/y509/pkg/certificate"
+	"github.com/dyokto/y509/pkg/certificate"
 )
 
 // redialModel builds a model already wired to a server, with dial standing in

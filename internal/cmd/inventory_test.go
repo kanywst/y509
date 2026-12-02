@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kanywst/y509/internal/textwidth"
+	"github.com/dyokto/y509/internal/textwidth"
 )
 
 func TestInventoryListsEveryCertificate(t *testing.T) {

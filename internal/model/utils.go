@@ -4,7 +4,7 @@ package model
 import (
 	"strings"
 
-	"github.com/kanywst/y509/internal/textwidth"
+	"github.com/dyokto/y509/internal/textwidth"
 )
 
 // getMinimumSize returns the minimum required width and height for the TUI

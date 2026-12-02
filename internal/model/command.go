@@ -9,8 +9,8 @@ import (
 	"encoding/pem"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/kanywst/y509/internal/logger"
-	"github.com/kanywst/y509/pkg/certificate"
+	"github.com/dyokto/y509/internal/logger"
+	"github.com/dyokto/y509/pkg/certificate"
 )
 
 // handleValidateCommand verifies the chain the selected certificate sits in,

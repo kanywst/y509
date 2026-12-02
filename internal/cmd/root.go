@@ -13,11 +13,11 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/kanywst/y509/internal/config"
-	"github.com/kanywst/y509/internal/logger"
-	"github.com/kanywst/y509/internal/model"
-	"github.com/kanywst/y509/internal/version"
-	"github.com/kanywst/y509/pkg/certificate"
+	"github.com/dyokto/y509/internal/config"
+	"github.com/dyokto/y509/internal/logger"
+	"github.com/dyokto/y509/internal/model"
+	"github.com/dyokto/y509/internal/version"
+	"github.com/dyokto/y509/pkg/certificate"
 	"github.com/spf13/cobra"
 	"go.uber.org/zap"
 )
