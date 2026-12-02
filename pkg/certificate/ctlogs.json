@@ -1,7 +1,7 @@
 {
   "source": "https://www.gstatic.com/ct/log_list/v3/all_logs_list.json",
-  "version": "98.14",
-  "timestamp": "2026-12-01T13:42:17Z",
+  "version": "98.15",
+  "timestamp": "2026-12-02T13:41:15Z",
   "logs": [
     {
       "id": "+ZgQ1evkfhzxtCH/beNb+MHsluJeBNv8dW9r5FxlXMo=",
@@ -192,6 +192,14 @@
       "description": "Google CoachAndHorses2027h2",
       "operator": "Google",
       "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEc3Si5lBbzwec+dc+rf1kzMt6SmTjlzEXJe0YH7tbHCKhOiggbxL/q/Hime2H/FxjcBspBQCwAv0ocWJMA6ghyA=="
+    },
+    {
+      "id": "7UHICbnwnTEQRj4kGrXcpoOKtC8zO3b6BixxT5muFqo=",
+      "description": "SSL.com Apollo2028h2",
+      "operator": "SSL.com",
+      "state": "pending",
+      "stateSince": "2026-12-01T13:42:17Z",
+      "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEXxK5dQrpRvs67Ht4U/WPXDeEwUw6KlmjF7JxvIkbsFUjGghsGrrlVq3SD2F3SVxJFZAHNoVU7g2zz61ygzaPtg=="
     },
     {
       "id": "7drrgVxjITRJtHvlB3kFq9DZMUfCesUUazvFjkPptsc=",
@@ -568,6 +576,14 @@
       "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEw5SUl2yfd5TFSqUGv7A+I5+TpLe+zEccmtWVQakQQtOHYKqH8TbycalFx5xaqE5PU4NEwwnAJ9FWeT/6QaovZw=="
     },
     {
+      "id": "RbLWUBLpjLFRPD6Qlm16X5G3wqnso3OO6GIER4BHjaU=",
+      "description": "SSL.com Apollo2028h1",
+      "operator": "SSL.com",
+      "state": "pending",
+      "stateSince": "2026-12-01T13:42:17Z",
+      "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEOG/kpuR9Vqy5AsdFem8e31vn9xpgQZ8VsMlIjF7BnLIM+yR1dn1Z59MurXTQo/hKuoLcJ5rlmEGNqNyFPES7MQ=="
+    },
+    {
       "id": "Rq+GPTs+5Z+ld96oJF02sNntIqIj9GF3QSKUUu6VUF8=",
       "description": "Geomys Tuscolo2026h2",
       "operator": "Geomys",
@@ -626,6 +642,14 @@
       "state": "usable",
       "stateSince": "2026-11-19T13:50:00Z",
       "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEoCrY9Jw/QWI36H+7Y8UlXfNOxk2Atg3H3nXSqLKz52sV4RV9ERRq/IjD4uSP/k5xCT+4nHCjAL8kRjGUeslejw=="
+    },
+    {
+      "id": "Ub+Wl0hsGOo8dux9utzJxIvbrWyaN89zxMWtUWb/2gU=",
+      "description": "SSL.com Apollo2027h2",
+      "operator": "SSL.com",
+      "state": "pending",
+      "stateSince": "2026-12-01T13:42:17Z",
+      "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEWksEJFuR9SQAulvRyoGynpq7Vidve53F0H33JnAyX5pro0oND6wAW9Nkn2kSY+deJmR/gm1Gg2n0OAVSs5vfsg=="
     },
     {
       "id": "V+RgJ5TwE01vJbkN3nyKr9cuefY8ogzD9dFPs4lFv1U=",
@@ -762,6 +786,14 @@
       "state": "usable",
       "stateSince": "2025-11-27T03:00:00Z",
       "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEwR1FtiiMbpvxR+sIeiZ5JSCIDIdTAPh7OrpdchcrCcyNVDvNUq358pqJx2qdyrOI+EjGxZ7UiPcN3bL3Q99FqA=="
+    },
+    {
+      "id": "bVLqboyjva5WKR2XpjBVWj1RTSOX0b7TBDE1kdclJz8=",
+      "description": "SSL.com Apollo2027h1",
+      "operator": "SSL.com",
+      "state": "pending",
+      "stateSince": "2026-12-01T13:42:17Z",
+      "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEheHl9fk96mWRtpdnHJl9AuBX9JoCCCbCeNaieRvr2gedrBm6GkwFwR/l1xowqmh92Uh/J13p4whgNiNYI2ni9w=="
     },
     {
       "id": "bdyd6YsZgQp1oXcR+tZVoOVbdYzpKkXZg27d9PznIBM=",
