@@ -167,6 +167,8 @@ debian-12        20230311+deb12u1  ✅ validates
 | needs intermediate | 1 | a path exists only through a bundled intermediate or cross-sign the server did not send |
 | fails | 1 | no path to this store's roots |
 
+`paths` also exits 1 when a certificate block in the input cannot be read, and refuses input that holds more than one chain.
+
 Sources, versions and hashes of every snapshot are in [`PROVENANCE.md`](pkg/truststore/data/PROVENANCE.md); `make trust-stores` regenerates them. Where results can differ from the real client:
 
 - Paths are built by Go's `crypto/x509`, not the client's own verifier.
