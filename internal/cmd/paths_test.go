@@ -14,6 +14,13 @@ import (
 
 // isrgPEM writes the bundled certificates with the given common name and
 // issuer, as a server would send them, and returns the file.
+//
+// The TestPathsRealISRG tests use it on purpose. A verdict of "validates" or
+// "needs intermediate" needs a chain under a root the bundled stores hold, and
+// no chain minted per run is. They pin --at so the real certificates do not
+// age out of them, and select stores by family so a regenerated snapshot set
+// does not break them. Everything that does not need a real root runs on a
+// chain from newTestChain.
 func isrgPEM(t *testing.T, pairs ...[2]string) string {
 	t.Helper()
 	c, err := truststore.Load()
@@ -46,16 +53,38 @@ func TestPathsListStores(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"STORE", "curl-2026-12-03", "debian-12", "openjdk-21.0.13", "chrome-45", "certifi-2026.11.20"} {
-		if !strings.Contains(out, want) {
-			t.Errorf("--list-stores lacks %s:\n%s", want, out)
+	catalog, err := truststore.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"STORE"}
+	for _, s := range catalog.Snapshots() {
+		want = append(want, s.ID)
+	}
+	for _, w := range want {
+		if !strings.Contains(out, w) {
+			t.Errorf("--list-stores lacks %s:\n%s", w, out)
 		}
 	}
 }
 
-func TestPathsShortChainNeedsIntermediate(t *testing.T) {
+// storeCount is how many bundled snapshots a family has.
+func storeCount(t *testing.T, family string) int {
+	t.Helper()
+	catalog, err := truststore.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	snaps, err := catalog.Select([]string{family})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return len(snaps)
+}
+
+func TestPathsRealISRGShortChainNeedsIntermediate(t *testing.T) {
 	path := isrgPEM(t, yr2)
-	out, err := runRoot(t, "paths", path, "--store", "curl-2026-12-03,debian-12", "--at", "2026-12-01")
+	out, err := runRoot(t, "paths", path, "--store", "curl,debian", "--at", "2026-12-01")
 	if err == nil {
 		t.Fatal("a chain no store validates as sent must exit non-zero")
 	}
@@ -66,18 +95,18 @@ func TestPathsShortChainNeedsIntermediate(t *testing.T) {
 	}
 }
 
-func TestPathsLongChainValidates(t *testing.T) {
+func TestPathsRealISRGLongChainValidates(t *testing.T) {
 	path := isrgPEM(t, yr2, yrByX1)
 	out, err := runRoot(t, "paths", path, "--store", "curl", "--at", "2026-12-01T00:00:00Z")
 	if err != nil {
 		t.Fatalf("paths: %v\n%s", err, out)
 	}
-	if strings.Count(out, "✅ validates") != 4 {
-		t.Errorf("want four curl snapshots to validate:\n%s", out)
+	if n := storeCount(t, "curl"); strings.Count(out, "✅ validates") != n {
+		t.Errorf("want all %d curl snapshots to validate:\n%s", n, out)
 	}
 }
 
-func TestPathsJSON(t *testing.T) {
+func TestPathsRealISRGJSON(t *testing.T) {
 	path := isrgPEM(t, yr2, yrByX1)
 	out, err := runRoot(t, "paths", path, "--store", "chrome", "--at", "2026-04-01", "--json")
 	if err == nil {
@@ -97,8 +126,13 @@ func TestPathsJSON(t *testing.T) {
 	if err := json.NewDecoder(strings.NewReader(out)).Decode(&report); err != nil {
 		t.Fatalf("JSON does not parse: %v\n%s", err, out)
 	}
-	if len(report.Stores) != 1 || report.Stores[0].Verdict != "fails" || report.Stores[0].OK {
-		t.Fatalf("stores = %+v, want one failing chrome result", report.Stores)
+	if len(report.Stores) != storeCount(t, "chrome") {
+		t.Fatalf("stores = %+v, want one result per chrome snapshot", report.Stores)
+	}
+	for _, st := range report.Stores {
+		if st.Verdict != "fails" || st.OK {
+			t.Fatalf("stores = %+v, want every chrome snapshot to fail", report.Stores)
+		}
 	}
 	var problems []string
 	for _, f := range report.Stores[0].Findings {
@@ -115,7 +149,7 @@ func TestPathsJSON(t *testing.T) {
 func TestPathsHostFlagChecksTheName(t *testing.T) {
 	chain := newTestChain(t, "example.test")
 	path := write(t, "chain.pem", chain.ChainPEM)
-	out, err := runRoot(t, "paths", path, "--store", "curl-2026-12-03", "--host", "other.test")
+	out, err := runRoot(t, "paths", path, "--store", "curl", "--host", "other.test")
 	if err == nil || !strings.Contains(out, "hostname mismatch") {
 		t.Errorf("err %v, output:\n%s\nwant hostname mismatch", err, out)
 	}
@@ -124,16 +158,16 @@ func TestPathsHostFlagChecksTheName(t *testing.T) {
 func TestPathsSelfSignedTestChainNamesItsRoot(t *testing.T) {
 	chain := newTestChain(t)
 	path := write(t, "chain.pem", chain.ChainPEM)
-	out, err := runRoot(t, "paths", path, "--store", "debian-13")
+	out, err := runRoot(t, "paths", path, "--store", "debian")
 	if err == nil || !strings.Contains(out, "root absent") || !strings.Contains(out, "y509 test CA") {
 		t.Errorf("err %v, output:\n%s\nwant root absent naming the test CA", err, out)
 	}
 }
 
-func TestPathsIntermediatesFlag(t *testing.T) {
+func TestPathsRealISRGIntermediatesFlag(t *testing.T) {
 	path := isrgPEM(t, yr2)
 	extra := isrgPEM(t, yrByX1)
-	if _, err := runRoot(t, "paths", path, "--store", "curl-2026-12-03", "--at", "2026-12-01", "--intermediates", extra); err == nil {
+	if _, err := runRoot(t, "paths", path, "--store", "curl", "--at", "2026-12-01", "--intermediates", extra); err == nil {
 		t.Error("an extra intermediate is still not one the server sent")
 	}
 	bad := write(t, "bad.csv", []byte("no,pem,here\n1,2,3\n"))
@@ -143,7 +177,7 @@ func TestPathsIntermediatesFlag(t *testing.T) {
 }
 
 func TestPathsRejectsBadFlags(t *testing.T) {
-	path := isrgPEM(t, yr2)
+	path := write(t, "chain.pem", newTestChain(t).ChainPEM)
 	for name, args := range map[string][]string{
 		"unknown store": {"paths", path, "--store", "netscape-4"},
 		"bad time":      {"paths", path, "--at", "yesterday"},
@@ -173,10 +207,10 @@ func TestPathsVerdictFailsClosed(t *testing.T) {
 	}
 }
 
-// TestPathsReportsUnreadableBlocks: a chain every store validates still fails
+// TestPathsRealISRGReportsUnreadableBlocks: a chain every store validates still fails
 // when a block of the input could not be read, because the verdict is about a
 // chain the input did not hold.
-func TestPathsReportsUnreadableBlocks(t *testing.T) {
+func TestPathsRealISRGReportsUnreadableBlocks(t *testing.T) {
 	good, err := os.ReadFile(isrgPEM(t, yr2, yrByX1))
 	if err != nil {
 		t.Fatal(err)
