@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/dyokto/y509/pkg/certificate"
 	"github.com/dyokto/y509/pkg/truststore"
 )
 
@@ -149,5 +150,19 @@ func TestPathsRejectsBadFlags(t *testing.T) {
 		if _, err := runRoot(t, args...); err == nil {
 			t.Errorf("%s: no error", name)
 		}
+	}
+}
+
+func TestPathsVerdictFailsClosed(t *testing.T) {
+	if err := pathsVerdict(&certificate.PathsReport{}); err == nil {
+		t.Error("a report with no stores checked must not pass")
+	}
+	pass := &certificate.PathsReport{Results: []certificate.StoreResult{{Verdict: certificate.PathValidates}}}
+	if err := pathsVerdict(pass); err != nil {
+		t.Errorf("every store validates: %v", err)
+	}
+	pass.Results = append(pass.Results, certificate.StoreResult{Verdict: certificate.PathNeedsIntermediate})
+	if err := pathsVerdict(pass); err == nil {
+		t.Error("a store that needs an intermediate must fail the run")
 	}
 }

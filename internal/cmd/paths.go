@@ -3,6 +3,7 @@ package cmd
 import (
 	"crypto/x509"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -90,17 +91,27 @@ The exit status is 0 when every selected store validates the chain as sent.
 			return err
 		}
 
-		failed := 0
-		for _, r := range report.Results {
-			if r.Verdict != certificate.PathValidates {
-				failed++
-			}
-		}
-		if failed > 0 {
-			return fmt.Errorf("%d of %d trust stores do not validate the chain as sent", failed, len(report.Results))
-		}
-		return nil
+		return pathsVerdict(report)
 	},
+}
+
+// pathsVerdict turns the report into the exit status. It fails closed: a
+// report with no stores in it has validated nothing, so it is an error rather
+// than a pass.
+func pathsVerdict(report *certificate.PathsReport) error {
+	if len(report.Results) == 0 {
+		return errors.New("no trust store was checked")
+	}
+	failed := 0
+	for _, r := range report.Results {
+		if r.Verdict != certificate.PathValidates {
+			failed++
+		}
+	}
+	if failed > 0 {
+		return fmt.Errorf("%d of %d trust stores do not validate the chain as sent", failed, len(report.Results))
+	}
+	return nil
 }
 
 // pathsOptionsFromFlags turns --store, --at, --host and --intermediates into
