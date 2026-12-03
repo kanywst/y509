@@ -221,6 +221,8 @@ func (m Model) updateNormalMode(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, textinput.Blink
 	case key.Matches(msg, m.keys.Validate):
 		return m.handleValidateCommand(), nil
+	case key.Matches(msg, m.keys.Paths):
+		return m.handlePathsCommand(), nil
 	case key.Matches(msg, m.keys.Redial):
 		return m.startRedial()
 	case key.Matches(msg, m.keys.Export):

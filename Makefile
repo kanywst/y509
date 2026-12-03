@@ -40,6 +40,15 @@ demo-certs:
 ct-logs:
 	@go run scripts/gen_ct_logs.go
 
+# Refresh the bundled trust store snapshots `y509 paths` checks against. Every
+# source is pinned in the script (a dated curl bundle, a certifi release, a
+# Debian source version, an OpenJDK tag, a Chromium commit), so a rerun is
+# byte-identical unless upstream changed a pinned file. Needs the network; the
+# hosts are listed at the top of the script. Committed, so `paths` never does.
+.PHONY: trust-stores
+trust-stores:
+	@go run scripts/gen_trust_stores.go
+
 # Regenerate the shell completion scripts from the binary.
 #
 # These used to be written by hand and had drifted badly: they knew -h and -v
@@ -168,6 +177,7 @@ help:
 	@echo "  run          - Build and run with test data"
 	@echo "  demo         - Same as run"
 	@echo "  completions  - Regenerate the shell completion scripts"
+	@echo "  trust-stores - Regenerate the bundled trust store snapshots (network)"
 	@echo "  fmt          - Format code"
 	@echo "  lint         - Lint code"
 	@echo "  tidy         - Tidy dependencies"

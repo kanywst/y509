@@ -33,6 +33,13 @@ jobs:
     - name: Run tests
       run: make test-json > test-report.json
 
+    # Parsers of untrusted input are fuzzed on every run, briefly. A crash
+    # leaves its input under testdata/fuzz for a regression test.
+    - name: Fuzz
+      run: |
+        go test ./pkg/certificate -run '^$' -fuzz '^FuzzParseCertificatesReport$' -fuzztime 20s
+        go test ./internal/truststore -run '^$' -fuzz '^FuzzReadIntermediates$' -fuzztime 20s
+
     - name: Coverage threshold
       run: make test-coverage
 

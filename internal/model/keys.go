@@ -17,6 +17,7 @@ type keyMap struct {
 	Search     key.Binding
 	Filter     key.Binding
 	Validate   key.Binding
+	Paths      key.Binding
 	Redial     key.Binding
 	Export     key.Binding
 	Help       key.Binding
@@ -75,6 +76,10 @@ func defaultKeyMap() keyMap {
 			key.WithKeys("v"),
 			key.WithHelp("v", "validate"),
 		),
+		Paths: key.NewBinding(
+			key.WithKeys("p"),
+			key.WithHelp("p", "trust store paths"),
+		),
 		// Disabled until SetRedial says there is a server to dial. A disabled
 		// binding neither matches nor appears in the help, so a file-backed
 		// session never advertises a key that would do nothing.
@@ -116,7 +121,7 @@ func (k keyMap) FullHelp() [][]key.Binding {
 	return [][]key.Binding{
 		{k.Up, k.Down, k.Left, k.Right, k.Tab},
 		{k.CycleLeft, k.CycleRight, k.ScrollUp, k.ScrollDown},
-		{k.Search, k.Filter, k.Yank, k.Validate, k.Redial},
+		{k.Search, k.Filter, k.Yank, k.Validate, k.Paths, k.Redial},
 		{k.Back, k.Export, k.Help, k.Quit},
 	}
 }

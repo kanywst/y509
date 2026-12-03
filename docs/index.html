@@ -1132,6 +1132,17 @@ Chain as presented:
         </table>
       </div>
 
+      <p class="lede" style="margin-top:22px">
+        <code>paths</code> asks the question the system store cannot: would it validate on a client
+        with an older store? It builds every path against dated snapshots of curl, certifi, Debian,
+        OpenJDK and Chrome stores bundled in the binary, and names the reason per store: root
+        absent, cross-sign not sent, cross-sign expired, EKU, name constraints.
+      </p>
+      <div class="out" style="margin-top:22px">
+        <div class="out__head">same chain, different stores</div>
+<pre><span class="p">$</span> <b>y509 paths chain.pem --store curl,debian-12 --json | jq -r '.stores[] | "\(.id) \(.verdict)"'</b></pre>
+      </div>
+
       <div class="cols cols--flip" style="margin-top:56px">
         <div>
           <div class="out">
@@ -1215,6 +1226,7 @@ Chain as presented:
         <div class="key"><span class="key__k"><kbd>/</kbd></span><span class="key__d">Search by common name</span></div>
         <div class="key"><span class="key__k"><kbd>f</kbd></span><span class="key__d">Filter: expired, expiring, valid, self-signed</span></div>
         <div class="key"><span class="key__k"><kbd>v</kbd></span><span class="key__d">Validate this certificate</span></div>
+        <div class="key"><span class="key__k"><kbd>p</kbd></span><span class="key__d">Check against every bundled client trust store</span></div>
         <div class="key"><span class="key__k"><kbd>r</kbd></span><span class="key__d">Redial the server (live connections only)</span></div>
         <div class="key"><span class="key__k"><kbd>e</kbd></span><span class="key__d">Export (filename and format)</span></div>
         <div class="key"><span class="key__k"><kbd>y</kbd></span><span class="key__d">Copy as PEM over OSC52</span></div>

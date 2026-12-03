@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"charm.land/lipgloss/v2"
+	"github.com/dyokto/y509/internal/textwidth"
+	"github.com/dyokto/y509/pkg/certificate"
 )
 
 // sized returns a model with a viewport, since every renderer divides by the
@@ -193,6 +195,163 @@ func TestHandleYankCommandWithNoCertificatesIsANoOp(t *testing.T) {
 		t.Error("returned a clipboard command with nothing selected")
 	}
 	if got.viewMode == ViewPopup {
+		t.Error("opened a popup with nothing loaded")
+	}
+}
+
+func TestHandlePathsCommandOpensAnAlert(t *testing.T) {
+	m := sized(t, 1, 100, 30)
+
+	got := m.handlePathsCommand()
+
+	if got.viewMode != ViewPopup {
+		t.Errorf("viewMode = %v, want ViewPopup", got.viewMode)
+	}
+	for _, want := range []string{"Trust store paths", "curl-2026-12-03", "chrome-45"} {
+		if !strings.Contains(got.popupMessage, want) {
+			t.Errorf("popup lacks %q:\n%s", want, got.popupMessage)
+		}
+	}
+	for _, line := range strings.Split(got.popupMessage, "\n") {
+		if textwidth.Width(line) > pathsLineWidth {
+			t.Errorf("line wider than the popup: %q", line)
+		}
+	}
+}
+
+// TestHandlePathsCommandRefusesTwoChains: two unrelated certificates are two
+// chains, and a verdict on one of them would hide the other.
+func TestHandlePathsCommandRefusesTwoChains(t *testing.T) {
+	m := sized(t, 2, 100, 30)
+
+	got := m.handlePathsCommand()
+
+	if !strings.Contains(got.popupMessage, "Could not build paths") ||
+		!strings.Contains(got.popupMessage, "separate chains") {
+		t.Errorf("popup does not refuse two chains:\n%s", got.popupMessage)
+	}
+}
+
+// TestHandlePathsCommandIgnoresTheSelection: the chain checked is the loaded
+// chain, so selecting the intermediate or the root must not change the leaf
+// the popup reports.
+func TestHandlePathsCommandIgnoresTheSelection(t *testing.T) {
+	leaf, intermediate, root := testChain(t)
+	m := *NewModel([]*certificate.Info{intermediate, leaf, root}, loadTestConfig(t))
+	m.SetDimensions(100, 30)
+	m.SetReady(true)
+
+	for i := range m.certificates {
+		m.list.Select(i)
+		got := m.handlePathsCommand()
+		if !strings.Contains(got.popupMessage, "Leaf: leaf.example.com") {
+			t.Errorf("row %d (%s): popup does not name the leaf:\n%s",
+				i, m.certificates[i].Certificate.Subject.CommonName, got.popupMessage)
+		}
+	}
+}
+
+// TestPathsInputKeepsTheServedOrder: the list is sorted, but Sent has to be
+// the order the chain was served in, as it is for `y509 paths`.
+func TestPathsInputKeepsTheServedOrder(t *testing.T) {
+	leaf, intermediate, root := testChain(t)
+	served := []*certificate.Info{intermediate, root, leaf}
+	m := *NewModel(served, loadTestConfig(t))
+	if m.allCertificates[0].Certificate.Equal(intermediate.Certificate) {
+		t.Fatal("the list is not sorted; the test proves nothing")
+	}
+
+	got := m.pathsInput()
+	if len(got) != len(served) {
+		t.Fatalf("pathsInput holds %d certificates, want %d", len(got), len(served))
+	}
+	for i, c := range served {
+		if !got[i].Equal(c.Certificate) {
+			t.Errorf("pathsInput[%d] = %s, want %s (served order)", i,
+				got[i].Subject.CommonName, c.Certificate.Subject.CommonName)
+		}
+	}
+
+	// Without a chain report, the sorted list is what there is.
+	m.chainReport = nil
+	if got := m.pathsInput(); len(got) != 3 || !got[0].Equal(leaf.Certificate) {
+		t.Errorf("fallback does not use the sorted list: %v", got)
+	}
+}
+
+// TestHandlePathsCommandChecksTheServerName: a live chain whose leaf does not
+// cover the name sent fails every store, as `y509 paths host:port` does, and a
+// file says the name was not checked.
+func TestHandlePathsCommandChecksTheServerName(t *testing.T) {
+	leaf, intermediate, root := testChain(t)
+	m := *NewModel([]*certificate.Info{leaf, intermediate, root}, loadTestConfig(t))
+	m.SetDimensions(100, 30)
+	m.SetReady(true)
+
+	if host := m.pathsHost(); host != "" {
+		t.Errorf("pathsHost for a file = %q, want empty", host)
+	}
+	if got := m.handlePathsCommand(); !strings.Contains(got.popupMessage, "Host: not checked") {
+		t.Errorf("a file's popup does not say the name was not checked:\n%s", got.popupMessage)
+	}
+
+	m.SetConnection(&certificate.ConnectResult{Address: "other.example.com:443", ServerName: "other.example.com"})
+	if host := m.pathsHost(); host != "other.example.com" {
+		t.Errorf("pathsHost = %q, want the SNI name", host)
+	}
+	got := m.handlePathsCommand()
+	if !strings.Contains(got.popupMessage, "Host: other.example.com") {
+		t.Errorf("popup does not name the host checked:\n%s", got.popupMessage)
+	}
+	if strings.Contains(got.popupMessage, "✅") || !strings.Contains(got.popupMessage, "hostname mismatch") {
+		t.Errorf("a leaf for another name must fail on the hostname:\n%s", got.popupMessage)
+	}
+}
+
+// TestHandlePathsCommandNotesUnreadableBlocks: a pass on what parsed must not
+// read as a pass on the whole input.
+func TestHandlePathsCommandNotesUnreadableBlocks(t *testing.T) {
+	m := sized(t, 1, 100, 30)
+	if got := m.handlePathsCommand(); strings.Contains(got.popupMessage, "Unreadable") {
+		t.Errorf("notice shown though everything parsed:\n%s", got.popupMessage)
+	}
+
+	m.SetUnparsed([]certificate.ParseFailure{failureFixture()})
+	m.list.Select(0)
+	got := m.handlePathsCommand()
+	if !strings.Contains(got.popupMessage, "Unreadable blocks in the input: 1.") {
+		t.Errorf("popup does not admit the unreadable block:\n%s", got.popupMessage)
+	}
+	for _, line := range strings.Split(got.popupMessage, "\n") {
+		if textwidth.Width(line) > pathsLineWidth {
+			t.Errorf("line wider than the popup: %q", line)
+		}
+	}
+}
+
+// TestPathsSummaryMarksAFragilePass: a store that validates with a finding is
+// not a plain ✅.
+func TestPathsSummaryMarksAFragilePass(t *testing.T) {
+	leaf, _, _ := testChain(t)
+	r := &certificate.PathsReport{Leaf: leaf.Certificate, Results: []certificate.StoreResult{
+		{Store: certificate.PathStore{ID: "fragile"}, Verdict: certificate.PathValidates,
+			Findings: []certificate.PathFinding{{Reason: certificate.ReasonDistrustDateApprox}}},
+		{Store: certificate.PathStore{ID: "clean"}, Verdict: certificate.PathValidates},
+	}}
+	got := formatPathsSummary(r, "", 0)
+	if !strings.Contains(got, "⚠️  fragile") || !strings.Contains(got, "validates, distrust date") {
+		t.Errorf("fragile pass not marked:\n%s", got)
+	}
+	if !strings.Contains(got, "✅ clean") {
+		t.Errorf("clean pass lost its ✅:\n%s", got)
+	}
+}
+
+func TestHandlePathsCommandWithNoCertificatesIsANoOp(t *testing.T) {
+	m := *NewModel(nil, loadTestConfig(t))
+	m.SetDimensions(100, 30)
+
+	if got := m.handlePathsCommand(); got.viewMode == ViewPopup {
 		t.Error("opened a popup with nothing loaded")
 	}
 }
