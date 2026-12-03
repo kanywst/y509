@@ -251,6 +251,34 @@ func TestHandlePathsCommandIgnoresTheSelection(t *testing.T) {
 	}
 }
 
+// TestPathsInputKeepsTheServedOrder: the list is sorted, but Sent has to be
+// the order the chain was served in, as it is for `y509 paths`.
+func TestPathsInputKeepsTheServedOrder(t *testing.T) {
+	leaf, intermediate, root := testChain(t)
+	served := []*certificate.Info{intermediate, root, leaf}
+	m := *NewModel(served, loadTestConfig(t))
+	if m.allCertificates[0].Certificate.Equal(intermediate.Certificate) {
+		t.Fatal("the list is not sorted; the test proves nothing")
+	}
+
+	got := m.pathsInput()
+	if len(got) != len(served) {
+		t.Fatalf("pathsInput holds %d certificates, want %d", len(got), len(served))
+	}
+	for i, c := range served {
+		if !got[i].Equal(c.Certificate) {
+			t.Errorf("pathsInput[%d] = %s, want %s (served order)", i,
+				got[i].Subject.CommonName, c.Certificate.Subject.CommonName)
+		}
+	}
+
+	// Without a chain report, the sorted list is what there is.
+	m.chainReport = nil
+	if got := m.pathsInput(); len(got) != 3 || !got[0].Equal(leaf.Certificate) {
+		t.Errorf("fallback does not use the sorted list: %v", got)
+	}
+}
+
 // TestHandlePathsCommandNotesUnreadableBlocks: a pass on what parsed must not
 // read as a pass on the whole input.
 func TestHandlePathsCommandNotesUnreadableBlocks(t *testing.T) {

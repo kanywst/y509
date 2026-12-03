@@ -3,6 +3,7 @@ package model
 import (
 	"crypto/x509"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/dyokto/y509/internal/textwidth"
@@ -15,21 +16,17 @@ const pathsLineWidth = 52
 
 // handlePathsCommand checks the loaded chain against every bundled trust store
 // snapshot, one line per store. The chain is every certificate the input held,
-// in the order the list holds them, whichever one is selected: AnalyzePaths
-// picks the leaf and refuses input that holds more than one chain. It shares
-// AnalyzePaths with `y509 paths` so the two cannot disagree; the command shows
-// the paths themselves.
+// in the order it was served (see pathsInput), whichever one is selected:
+// AnalyzePaths picks the leaf and refuses input that holds more than one
+// chain. It shares AnalyzePaths with `y509 paths`, which is handed the same
+// served order, so the two cannot disagree; the command shows the paths
+// themselves.
 func (m Model) handlePathsCommand() Model {
 	if failure, ok := m.selectedUnparsed(); ok {
 		return m.alert(unreadableMessage(failure))
 	}
 	if len(m.certificates) == 0 {
 		return m
-	}
-
-	chain := make([]*x509.Certificate, 0, len(m.allCertificates))
-	for _, c := range m.allCertificates {
-		chain = append(chain, c.Certificate)
 	}
 
 	catalog, err := truststore.Load()
@@ -51,11 +48,25 @@ func (m Model) handlePathsCommand() Model {
 			DistrustAfter: catalog.DistrustAfter(s),
 		})
 	}
-	report, err := certificate.AnalyzePaths(chain, opts)
+	report, err := certificate.AnalyzePaths(m.pathsInput(), opts)
 	if err != nil {
 		return m.alert(fmt.Sprintf("❌  Could not build paths\n\n%v", err))
 	}
 	return m.alert(formatPathsSummary(report, len(m.unparsed)))
+}
+
+// pathsInput is the chain in the order it was served, which is what
+// AnalyzePaths reports as Sent. The list holds it sorted, so the order comes
+// from the chain report; the sorted list is the fallback when there is none.
+func (m Model) pathsInput() []*x509.Certificate {
+	if m.chainReport != nil && len(m.chainReport.Sent) > 0 {
+		return slices.Clone(m.chainReport.Sent)
+	}
+	chain := make([]*x509.Certificate, 0, len(m.allCertificates))
+	for _, c := range m.allCertificates {
+		chain = append(chain, c.Certificate)
+	}
+	return chain
 }
 
 // formatPathsSummary is one line per store: a mark, the store, and the verdict
