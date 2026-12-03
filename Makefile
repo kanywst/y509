@@ -34,6 +34,13 @@ install:
 demo-certs:
 	@go run scripts/gen_demo_certs.go
 
+# Regenerate the chain docs/quickstart.md runs against. Committed, and valid
+# until 2126, so the quick start output stays the same between CI runs. Run
+# `node scripts/quickstart-test.mjs` in website/ afterwards.
+.PHONY: quickstart-certs
+quickstart-certs:
+	@go run scripts/gen_quickstart_certs.go
+
 # Refresh the bundled CT log list from Google's all_logs_list.json. Committed,
 # so naming a log in an SCT never needs the network. Run when logs change.
 .PHONY: ct-logs
