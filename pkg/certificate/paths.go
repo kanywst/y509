@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -565,7 +566,7 @@ func (a *pathAnalysis) classify(err error) PathFinding {
 			Reason:  ReasonUnknownIssuer,
 			Subject: commonName(stuck),
 			Detail: fmt.Sprintf("no certificate the server sent, none bundled and no root of any bundled store issued %s (issuer %q)",
-				commonName(stuck), stuck.Issuer.CommonName),
+				commonName(stuck), NameOf(stuck.Issuer)),
 			FetchURLs: stuck.IssuingCertificateURL,
 		}
 	case err == nil:
@@ -585,14 +586,14 @@ func (a *pathAnalysis) describeCandidate(c *x509.Certificate) string {
 	for _, r := range slices.Concat(a.known, a.candidates) {
 		if r != c && isGenuinelySelfSigned(r) && bytes.Equal(r.RawSubject, c.RawSubject) &&
 			bytes.Equal(r.RawSubjectPublicKeyInfo, c.RawSubjectPublicKeyInfo) {
-			return fmt.Sprintf("the cross-sign of %s by %s", commonName(c), c.Issuer.CommonName)
+			return fmt.Sprintf("the cross-sign of %s by %s", commonName(c), NameOf(c.Issuer))
 		}
 	}
 	return describeCA(c)
 }
 
 func describeCA(c *x509.Certificate) string {
-	return fmt.Sprintf("%s (issued by %s)", commonName(c), c.Issuer.CommonName)
+	return fmt.Sprintf("%s (issued by %s)", commonName(c), NameOf(c.Issuer))
 }
 
 func pathSummary(p CertPath) string {
@@ -639,10 +640,17 @@ func extKeyUsageName(u x509.ExtKeyUsage) string {
 }
 
 func commonName(c *x509.Certificate) string {
-	if c.Subject.CommonName != "" {
-		return c.Subject.CommonName
+	return NameOf(c.Subject)
+}
+
+// NameOf is how paths names a subject or issuer: its common name, or the whole
+// distinguished name when it has none, as SAN-only leaves often do. Text and
+// JSON output both use it, so they name a certificate the same way.
+func NameOf(n pkix.Name) string {
+	if n.CommonName != "" {
+		return n.CommonName
 	}
-	return c.Subject.String()
+	return n.String()
 }
 
 func sha256Hex(c *x509.Certificate) string {

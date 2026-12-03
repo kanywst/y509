@@ -212,10 +212,10 @@ func writeStoreList(w io.Writer, catalog *truststore.Catalog) error {
 // so a failed write is one error to return rather than one per line.
 func writePathsText(w io.Writer, r *certificate.PathsReport, unparsed []certificate.ParseFailure) error {
 	var sb strings.Builder
-	fmt.Fprintf(&sb, "Leaf:     %s (issued by %s)\n", r.Leaf.Subject.CommonName, r.Leaf.Issuer.CommonName)
+	fmt.Fprintf(&sb, "Leaf:     %s (issued by %s)\n", certificate.NameOf(r.Leaf.Subject), certificate.NameOf(r.Leaf.Issuer))
 	sent := make([]string, 0, len(r.Sent))
 	for _, c := range r.Sent {
-		sent = append(sent, c.Subject.CommonName)
+		sent = append(sent, certificate.NameOf(c.Subject))
 	}
 	fmt.Fprintf(&sb, "Sent:     %s\n", strings.Join(sent, ", "))
 	// Sent is only what parsed. Say so when that was not everything, or the
@@ -280,7 +280,7 @@ func verdictCell(res certificate.StoreResult) string {
 func formatPath(p certificate.CertPath) string {
 	parts := make([]string, len(p.Certs))
 	for i, c := range p.Certs {
-		parts[i] = fmt.Sprintf("%s [%s]", c.Subject.CommonName, certificate.PathCertSource(p, i))
+		parts[i] = fmt.Sprintf("%s [%s]", certificate.NameOf(c.Subject), certificate.PathCertSource(p, i))
 	}
 	return strings.Join(parts, " -> ")
 }

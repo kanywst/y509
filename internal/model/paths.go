@@ -87,7 +87,7 @@ func (m Model) pathsInput() []*x509.Certificate {
 // could not be read, which the chain checked leaves out.
 func formatPathsSummary(r *certificate.PathsReport, dnsName string, unparsed int) string {
 	var sb strings.Builder
-	leaf := r.Leaf.Subject.CommonName
+	leaf := certificate.NameOf(r.Leaf.Subject)
 	if textwidth.Width(leaf) > pathsLineWidth-6 {
 		leaf = textwidth.Truncate(leaf, pathsLineWidth-7) + "…"
 	}

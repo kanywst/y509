@@ -115,7 +115,7 @@ func PathCertSource(p CertPath, i int) string {
 func newJSONPathCert(c *x509.Certificate, source string) JSONPathCert {
 	return JSONPathCert{
 		CommonName: commonName(c),
-		Issuer:     c.Issuer.CommonName,
+		Issuer:     NameOf(c.Issuer),
 		SHA256:     sha256Hex(c),
 		NotBefore:  c.NotBefore.UTC(),
 		NotAfter:   c.NotAfter.UTC(),

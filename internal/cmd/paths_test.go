@@ -1,12 +1,19 @@
 package cmd
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/json"
 	"encoding/pem"
 	"errors"
+	"math/big"
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/dyokto/y509/internal/truststore"
 	"github.com/dyokto/y509/pkg/certificate"
@@ -249,5 +256,50 @@ func TestPathsRealISRGReportsUnreadableBlocks(t *testing.T) {
 	}
 	if strings.Contains(out, `"unparsed"`) {
 		t.Errorf("unparsed present though everything parsed:\n%s", out)
+	}
+}
+
+// TestPathsNamesCertificatesWithoutACommonName: a SAN-only leaf and a CA with
+// no CN are named by their whole subject, as the JSON names them, not printed
+// as an empty string.
+func TestPathsNamesCertificatesWithoutACommonName(t *testing.T) {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	caTmpl := &x509.Certificate{
+		SerialNumber: big.NewInt(1), Subject: pkix.Name{Organization: []string{"No CN CA"}},
+		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(24 * time.Hour),
+		KeyUsage: x509.KeyUsageCertSign, BasicConstraintsValid: true, IsCA: true,
+	}
+	caDER, err := x509.CreateCertificate(rand.Reader, caTmpl, caTmpl, &key.PublicKey, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ca, err := x509.ParseCertificate(caDER)
+	if err != nil {
+		t.Fatal(err)
+	}
+	leafTmpl := &x509.Certificate{
+		SerialNumber: big.NewInt(2), Subject: pkix.Name{Organization: []string{"No CN Leaf"}},
+		DNSNames:  []string{"nocn.test"},
+		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(24 * time.Hour),
+		ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+	}
+	leafDER, err := x509.CreateCertificate(rand.Reader, leafTmpl, ca, &key.PublicKey, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pemData []byte
+	for _, der := range [][]byte{leafDER, caDER} {
+		pemData = append(pemData, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})...)
+	}
+	path := write(t, "nocn.pem", pemData)
+
+	out, _ := runRoot(t, "paths", path, "--store", "debian")
+	for _, want := range []string{"Leaf:     O=No CN Leaf (issued by O=No CN CA)", "Sent:     O=No CN Leaf, O=No CN CA"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output lacks %q:\n%s", want, out)
+		}
 	}
 }
