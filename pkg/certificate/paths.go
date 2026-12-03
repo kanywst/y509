@@ -472,6 +472,8 @@ func (a *pathAnalysis) diagnose(store PathStore) []PathFinding {
 	// 3. Whatever crypto/x509 said against the wider root set, classified:
 	// "unknown authority" against one store says less than the reason no
 	// path exists at all.
+	// explainErr is never nil here: a nil error comes with at least one
+	// chain, so step 1 found a root and returned above.
 	return []PathFinding{a.classify(explainErr)}
 }
 
