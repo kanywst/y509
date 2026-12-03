@@ -6,6 +6,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/dyokto/y509/internal/textwidth"
+	"github.com/dyokto/y509/pkg/certificate"
 )
 
 // sized returns a model with a viewport, since every renderer divides by the
@@ -228,6 +229,46 @@ func TestHandlePathsCommandRefusesTwoChains(t *testing.T) {
 	if !strings.Contains(got.popupMessage, "Could not build paths") ||
 		!strings.Contains(got.popupMessage, "separate chains") {
 		t.Errorf("popup does not refuse two chains:\n%s", got.popupMessage)
+	}
+}
+
+// TestHandlePathsCommandIgnoresTheSelection: the chain checked is the loaded
+// chain, so selecting the intermediate or the root must not change the leaf
+// the popup reports.
+func TestHandlePathsCommandIgnoresTheSelection(t *testing.T) {
+	leaf, intermediate, root := testChain(t)
+	m := *NewModel([]*certificate.Info{intermediate, leaf, root}, loadTestConfig(t))
+	m.SetDimensions(100, 30)
+	m.SetReady(true)
+
+	for i := range m.certificates {
+		m.list.Select(i)
+		got := m.handlePathsCommand()
+		if !strings.Contains(got.popupMessage, "Leaf: leaf.example.com") {
+			t.Errorf("row %d (%s): popup does not name the leaf:\n%s",
+				i, m.certificates[i].Certificate.Subject.CommonName, got.popupMessage)
+		}
+	}
+}
+
+// TestHandlePathsCommandNotesUnreadableBlocks: a pass on what parsed must not
+// read as a pass on the whole input.
+func TestHandlePathsCommandNotesUnreadableBlocks(t *testing.T) {
+	m := sized(t, 1, 100, 30)
+	if got := m.handlePathsCommand(); strings.Contains(got.popupMessage, "Unreadable") {
+		t.Errorf("notice shown though everything parsed:\n%s", got.popupMessage)
+	}
+
+	m.SetUnparsed([]certificate.ParseFailure{failureFixture()})
+	m.list.Select(0)
+	got := m.handlePathsCommand()
+	if !strings.Contains(got.popupMessage, "Unreadable blocks in the input: 1.") {
+		t.Errorf("popup does not admit the unreadable block:\n%s", got.popupMessage)
+	}
+	for _, line := range strings.Split(got.popupMessage, "\n") {
+		if textwidth.Width(line) > pathsLineWidth {
+			t.Errorf("line wider than the popup: %q", line)
+		}
 	}
 }
 

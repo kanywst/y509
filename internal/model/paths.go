@@ -13,8 +13,10 @@ import (
 // pathsLineWidth fits a summary line inside the popup's inner width.
 const pathsLineWidth = 52
 
-// handlePathsCommand checks the chain the selected certificate sits in against
-// every bundled trust store snapshot, one line per store. It shares
+// handlePathsCommand checks the loaded chain against every bundled trust store
+// snapshot, one line per store. The chain is every certificate the input held,
+// in the order the list holds them, whichever one is selected: AnalyzePaths
+// picks the leaf and refuses input that holds more than one chain. It shares
 // AnalyzePaths with `y509 paths` so the two cannot disagree; the command shows
 // the paths themselves.
 func (m Model) handlePathsCommand() Model {
@@ -25,12 +27,9 @@ func (m Model) handlePathsCommand() Model {
 		return m
 	}
 
-	leaf := m.certificates[m.list.Index()].Certificate
-	chain := []*x509.Certificate{leaf}
+	chain := make([]*x509.Certificate, 0, len(m.allCertificates))
 	for _, c := range m.allCertificates {
-		if !c.Certificate.Equal(leaf) {
-			chain = append(chain, c.Certificate)
-		}
+		chain = append(chain, c.Certificate)
 	}
 
 	catalog, err := truststore.Load()
@@ -56,14 +55,20 @@ func (m Model) handlePathsCommand() Model {
 	if err != nil {
 		return m.alert(fmt.Sprintf("❌  Could not build paths\n\n%v", err))
 	}
-	return m.alert(formatPathsSummary(report))
+	return m.alert(formatPathsSummary(report, len(m.unparsed)))
 }
 
 // formatPathsSummary is one line per store: a mark, the store, and the verdict
-// or the first reason it failed.
-func formatPathsSummary(r *certificate.PathsReport) string {
+// or the first reason it failed. unparsed counts the blocks the input held that
+// could not be read, which the chain checked leaves out.
+func formatPathsSummary(r *certificate.PathsReport, unparsed int) string {
 	var sb strings.Builder
-	fmt.Fprintf(&sb, "Trust store paths for %s\n", r.Leaf.Subject.CommonName)
+	leaf := r.Leaf.Subject.CommonName
+	if textwidth.Width(leaf) > pathsLineWidth-6 {
+		leaf = textwidth.Truncate(leaf, pathsLineWidth-7) + "…"
+	}
+	sb.WriteString("Trust store paths for the loaded chain\n")
+	fmt.Fprintf(&sb, "Leaf: %s\n", leaf)
 	sb.WriteString("Go crypto/x509 with each store's roots\n\n")
 	for _, res := range r.Results {
 		mark, what := "✅", res.Verdict.String()
@@ -87,6 +92,11 @@ func formatPathsSummary(r *certificate.PathsReport) string {
 	}
 	for _, f := range r.LeafFindings {
 		fmt.Fprintf(&sb, "\n⚠️  %s", f.Detail)
+	}
+	// The verdicts are about what could be read. Say so when that was not
+	// everything, as validate does, or a pass would hide the rest.
+	if unparsed > 0 {
+		fmt.Fprintf(&sb, "\n⚠️  Unreadable blocks in the input: %d.\n   The chain checked leaves them out.", unparsed)
 	}
 	sb.WriteString("\n`y509 paths` shows every path and reason.")
 	return sb.String()
