@@ -281,6 +281,24 @@ func TestPathsUnrelatedStoreFails(t *testing.T) {
 	wantVerdict(t, result(t, r, "other"), PathFails, ReasonRootAbsent)
 }
 
+// TestPathsSelfAnchoredInputFails: a root sent in the input is never an
+// anchor. With leaf, intermediate and root all sent and a store that has some
+// other root, the store fails and names the sent root as absent, rather than
+// passing on a chain anchored in its own input.
+func TestPathsSelfAnchoredInputFails(t *testing.T) {
+	g := newGenY(t)
+	unrelated := pathsMint(t, pathsCertOpts{cn: "Unrelated Root", isCA: true}, nil)
+	r := analyze(t, []*x509.Certificate{g.leaf.cert, g.inter.cert, g.newRoot.cert}, PathsOptions{
+		Stores:      []PathStore{{ID: "unrelated", Roots: []*x509.Certificate{unrelated.cert}}},
+		CurrentTime: pathsNow,
+	})
+	res := result(t, r, "unrelated")
+	wantVerdict(t, res, PathFails, ReasonRootAbsent)
+	if len(res.Findings) == 0 || res.Findings[0].Subject != "New Root YR" {
+		t.Errorf("findings %+v, want the sent root named as absent", res.Findings)
+	}
+}
+
 func TestPathsUnknownIssuer(t *testing.T) {
 	g := newGenY(t)
 	opts := g.opts()
