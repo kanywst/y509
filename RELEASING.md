@@ -13,7 +13,11 @@ The repository moved from `kanywst/y509` to `dyokto/y509`, and `main` now declar
     module github.com/kanywst/y509
     ```
 
-    `go get` and `go list -m -u` then report the old path as deprecated, with the new path in the message. Leave some time between this release and the next so the notice reaches people. Cherry-pick the commit that pins every action to a full SHA (`ci: pin all actions to full commit SHAs`) onto that branch first; the `dyokto` org rejects workflows with unpinned actions, so the v1.17.0 release workflow would not start. Tag it on that branch, not on `main`.
+    `go get` and `go list -m -u` then report the old path as deprecated, with the new path in the message. Leave some time between this release and the next so the notice reaches people. The branch also needs every action pinned to a full SHA, because the `dyokto` org rejects workflows with unpinned actions and the v1.17.0 release workflow would not start. #187 was squash-merged, so there is no single commit to cherry-pick; copy the workflow files from `main` instead. Branch `release/v1.17.1` has all of this already (the pins, the deprecated `go.mod` and a fresh CT log list). Tag it on that branch, not on `main`:
+
+    ```text
+    git tag -a v1.17.1 origin/release/v1.17.1
+    ```
 
 2. Cut the first release with the new path from `main` (v1.18.0). Start the release notes with:
 
