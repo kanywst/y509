@@ -15,7 +15,7 @@ import (
 
 // sanCert signs a certificate carrying the given raw subject alternative name
 // extension, so the test exercises a real parse rather than a struct literal.
-func sanCert(t *testing.T, names []asn1.RawValue) *x509.Certificate {
+func sanCert(t testing.TB, names []asn1.RawValue) *x509.Certificate {
 	t.Helper()
 
 	encoded, err := asn1.Marshal(asn1.RawValue{
@@ -53,7 +53,7 @@ func sanCert(t *testing.T, names []asn1.RawValue) *x509.Certificate {
 	return cert
 }
 
-func concatRaw(t *testing.T, values []asn1.RawValue) []byte {
+func concatRaw(t testing.TB, values []asn1.RawValue) []byte {
 	t.Helper()
 	var out []byte
 	for _, v := range values {
@@ -68,7 +68,7 @@ func concatRaw(t *testing.T, values []asn1.RawValue) []byte {
 
 // otherNameValue builds an otherName: the type OID, then the value inside an
 // explicit [0].
-func otherNameValue(t *testing.T, oid asn1.ObjectIdentifier, value asn1.RawValue) asn1.RawValue {
+func otherNameValue(t testing.TB, oid asn1.ObjectIdentifier, value asn1.RawValue) asn1.RawValue {
 	t.Helper()
 
 	oidDER, err := asn1.Marshal(oid)

@@ -17,7 +17,7 @@ import (
 )
 
 // containerCert signs a throwaway certificate for packing into a container.
-func containerCert(t *testing.T, cn string) *x509.Certificate {
+func containerCert(t testing.TB, cn string) *x509.Certificate {
 	t.Helper()
 
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
@@ -43,7 +43,7 @@ func containerCert(t *testing.T, cn string) *x509.Certificate {
 
 // buildPKCS7 packs certificates into a signedData container, the shape Windows
 // and several CAs hand out as a .p7b.
-func buildPKCS7(t *testing.T, certs ...*x509.Certificate) []byte {
+func buildPKCS7(t testing.TB, certs ...*x509.Certificate) []byte {
 	t.Helper()
 
 	var raw []byte
@@ -86,7 +86,7 @@ func buildPKCS7(t *testing.T, certs ...*x509.Certificate) []byte {
 	})
 }
 
-func mustMarshal(t *testing.T, v any) []byte {
+func mustMarshal(t testing.TB, v any) []byte {
 	t.Helper()
 	b, err := asn1.Marshal(v)
 	if err != nil {
@@ -128,7 +128,7 @@ func TestParsePKCS7RejectsAContainerWithNoCertificates(t *testing.T) {
 }
 
 // kubeSecret builds what `kubectl get secret -o json` prints.
-func kubeSecret(t *testing.T, data map[string][]byte) []byte {
+func kubeSecret(t testing.TB, data map[string][]byte) []byte {
 	t.Helper()
 
 	encoded := map[string]string{}
