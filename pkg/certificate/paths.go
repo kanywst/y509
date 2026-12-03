@@ -209,11 +209,14 @@ type PathsReport struct {
 // AnalyzePaths builds every certification path from the chain's leaf to each
 // store's anchors and explains each store that has none.
 //
-// sent is the chain as presented. The leaf is the first certificate of the
-// chain as AnalyzeChain sorts it, the same one validate uses. Every certificate
-// sent is offered as an intermediate, and so is every one in
-// opts.Intermediates; a path that needed one of the latter is reported as
-// PathNeedsIntermediate.
+// sent is the chain as presented. It has to be one chain: input that holds
+// more than one certificate nothing else in it was issued under (two leaves,
+// or a second, unrelated chain) is an error, because only one leaf would be
+// checked and the report would not say the rest were skipped. The leaf is the
+// first certificate of the chain as AnalyzeChain sorts it, the same one
+// validate uses. Every certificate sent is offered as an intermediate, and so
+// is every one in opts.Intermediates; a path that needed one of the latter is
+// reported as PathNeedsIntermediate.
 //
 // A failure is explained by asking narrower questions, RFC 4158 section 3's
 // advice to keep the reasons a path was rejected:
@@ -229,11 +232,20 @@ func AnalyzePaths(sent []*x509.Certificate, opts PathsOptions) (*PathsReport, er
 	if len(sent) == 0 {
 		return nil, errors.New("empty certificate chain")
 	}
-	sorted := AnalyzeChain(sent).Sorted
-	leaf := sent[0]
-	if len(sorted) > 0 {
-		leaf = sorted[0]
+	chain := AnalyzeChain(sent)
+	if chain.SortErr != nil {
+		return nil, fmt.Errorf("sorting the chain: %w", chain.SortErr)
 	}
+	if ends := chainEnds(sent); len(ends) > 1 {
+		names := make([]string, len(ends))
+		for i, c := range ends {
+			names[i] = commonName(c)
+		}
+		return nil, fmt.Errorf("the input holds %d separate chains, ending in %s; paths checks one chain at a time",
+			len(ends), strings.Join(names, ", "))
+	}
+	// Sorted is never empty for a non-empty input.
+	leaf := chain.Sorted[0]
 	now := opts.CurrentTime
 	if now.IsZero() {
 		now = time.Now()
@@ -678,6 +690,31 @@ func selfSignedIn(certs []*x509.Certificate) []*x509.Certificate {
 		}
 	}
 	return out
+}
+
+// chainEnds returns the distinct certificates that issued none of the others,
+// the bottom of each chain the input holds. The parent test is SortChain's:
+// matching names and a signature that verifies. A single chain has one end;
+// a chain whose certificates all issue each other (a cross-sign loop) has
+// none, which is left to SortChain.
+func chainEnds(certs []*x509.Certificate) []*x509.Certificate {
+	var unique []*x509.Certificate
+	for _, c := range certs {
+		if !slices.ContainsFunc(unique, c.Equal) {
+			unique = append(unique, c)
+		}
+	}
+	var ends []*x509.Certificate
+	for _, parent := range unique {
+		issued := slices.ContainsFunc(unique, func(child *x509.Certificate) bool {
+			return child != parent && child.Issuer.String() == parent.Subject.String() &&
+				child.CheckSignatureFrom(parent) == nil
+		})
+		if !issued {
+			ends = append(ends, parent)
+		}
+	}
+	return ends
 }
 
 func dedupeFindings(in []PathFinding) []PathFinding {

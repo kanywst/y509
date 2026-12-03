@@ -408,6 +408,44 @@ func TestPathsLeafIsSortedOutOfTheInput(t *testing.T) {
 	}
 }
 
+// TestPathsRefusesMoreThanOneChain: only one leaf is checked, so input that
+// holds a second chain, a second leaf or a stray root has to be refused rather
+// than reported on as if the rest were not there.
+func TestPathsRefusesMoreThanOneChain(t *testing.T) {
+	g := newGenY(t)
+	other := pathsMint(t, pathsCertOpts{cn: "other.test", dns: []string{"other.test"}}, g.oldRoot)
+	sibling := pathsMint(t, pathsCertOpts{cn: "sibling.test", dns: []string{"sibling.test"}}, g.inter)
+	stray := pathsMint(t, pathsCertOpts{cn: "Stray Root", isCA: true}, nil)
+	for name, sent := range map[string][]*x509.Certificate{
+		"two chains":          {g.leaf.cert, g.inter.cert, other.cert},
+		"two leaves":          {g.leaf.cert, sibling.cert, g.inter.cert},
+		"unrelated root":      {g.leaf.cert, g.inter.cert, stray.cert},
+		"second listed first": {other.cert, g.leaf.cert, g.inter.cert},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := AnalyzePaths(sent, g.opts())
+			if err == nil || !strings.Contains(err.Error(), "separate chains") {
+				t.Errorf("err = %v, want it refused as more than one chain", err)
+			}
+		})
+	}
+
+	// One chain, however it is sent: duplicated, with its roots, with the
+	// cross-sign beside the root it stands in for.
+	for name, sent := range map[string][]*x509.Certificate{
+		"duplicate leaf": {g.leaf.cert, g.leaf.cert, g.inter.cert},
+		"with roots":     {g.leaf.cert, g.inter.cert, g.cross.cert, g.newRoot.cert, g.oldRoot.cert},
+		"leaf alone":     {g.leaf.cert},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := analyze(t, sent, g.opts())
+			if !r.Leaf.Equal(g.leaf.cert) {
+				t.Errorf("leaf is %s, want example.test", r.Leaf.Subject.CommonName)
+			}
+		})
+	}
+}
+
 func TestPathsEmptyChain(t *testing.T) {
 	if _, err := AnalyzePaths(nil, PathsOptions{}); err == nil {
 		t.Error("an empty chain must be an error")

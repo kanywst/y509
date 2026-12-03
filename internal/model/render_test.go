@@ -199,7 +199,7 @@ func TestHandleYankCommandWithNoCertificatesIsANoOp(t *testing.T) {
 }
 
 func TestHandlePathsCommandOpensAnAlert(t *testing.T) {
-	m := sized(t, 2, 100, 30)
+	m := sized(t, 1, 100, 30)
 
 	got := m.handlePathsCommand()
 
@@ -215,6 +215,19 @@ func TestHandlePathsCommandOpensAnAlert(t *testing.T) {
 		if textwidth.Width(line) > pathsLineWidth {
 			t.Errorf("line wider than the popup: %q", line)
 		}
+	}
+}
+
+// TestHandlePathsCommandRefusesTwoChains: two unrelated certificates are two
+// chains, and a verdict on one of them would hide the other.
+func TestHandlePathsCommandRefusesTwoChains(t *testing.T) {
+	m := sized(t, 2, 100, 30)
+
+	got := m.handlePathsCommand()
+
+	if !strings.Contains(got.popupMessage, "Could not build paths") ||
+		!strings.Contains(got.popupMessage, "separate chains") {
+		t.Errorf("popup does not refuse two chains:\n%s", got.popupMessage)
 	}
 }
 
