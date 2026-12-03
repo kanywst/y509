@@ -39,6 +39,10 @@ CI runs the same three. `make test-coverage` gates at 80%; a patch that drops be
 
 Attach the certificate if you can. `y509 export` writes one out, and a chain from a public server is public data.
 
+## Adding a trust store snapshot
+
+Add it to the pinned lists at the top of `scripts/gen_trust_stores.go` and run `make trust-stores`. Commit `pkg/truststore/data` as generated; `PROVENANCE.md` there records each source's URL, version, date and SHA-256. A source whose licence does not allow redistributing the certificates gets fingerprints only, as OpenJDK does.
+
 ## Adding a STARTTLS protocol
 
 Write a `func(net.Conn) error` prelude in `pkg/certificate/connect.go` and add it to `startTLSNegotiators` and `StartTLSProtocols`. The `--starttls` help and the "unsupported protocol" error update themselves.
