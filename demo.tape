@@ -47,8 +47,9 @@ Sleep 400ms
 Type "k"
 Sleep 400ms
 
-# 2. Switch to details pane and browse tabs (fifth tab is Misc with the
-# new lipgloss table-based chain view)
+# 2. Switch to details pane and browse tabs, ending on Findings: the demo
+# bundle is sent out of order with the root included, which is what the
+# tab is for
 Type "]"
 Sleep 1s
 Type "]"
@@ -57,6 +58,8 @@ Type "]"
 Sleep 1s
 Type "]"
 Sleep 1500ms
+Type "]"
+Sleep 3s
 
 # 3. Search
 Type "/"
