@@ -7,8 +7,8 @@ import (
 	"strings"
 
 	"github.com/dyokto/y509/internal/textwidth"
+	"github.com/dyokto/y509/internal/truststore"
 	"github.com/dyokto/y509/pkg/certificate"
-	"github.com/dyokto/y509/pkg/truststore"
 )
 
 // pathsLineWidth fits a summary line inside the popup's inner width.

@@ -169,7 +169,7 @@ debian-12        20230311+deb12u1  ✅ validates
 
 `paths` also exits 1 when a certificate block in the input cannot be read, and refuses input that holds more than one chain.
 
-Sources, versions and hashes of every snapshot are in [`PROVENANCE.md`](pkg/truststore/data/PROVENANCE.md); `make trust-stores` regenerates them. Where results can differ from the real client:
+Sources, versions and hashes of every snapshot are in [`PROVENANCE.md`](internal/truststore/data/PROVENANCE.md); `make trust-stores` regenerates them. Where results can differ from the real client:
 
 - Paths are built by Go's `crypto/x509`, not the client's own verifier.
 - Revocation, NSS distrust-after dates and OpenJDK distrust policies are not checked. Chrome constraints are those of the newest Chrome.

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/dyokto/y509/internal/truststore"
 	"github.com/dyokto/y509/pkg/certificate"
-	"github.com/dyokto/y509/pkg/truststore"
 )
 
 // isrgPEM writes the bundled certificates with the given common name and

@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/dyokto/y509/internal/textwidth"
+	"github.com/dyokto/y509/internal/truststore"
 	"github.com/dyokto/y509/pkg/certificate"
-	"github.com/dyokto/y509/pkg/truststore"
 	"github.com/spf13/cobra"
 )
 

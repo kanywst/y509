@@ -41,7 +41,7 @@ Attach the certificate if you can. `y509 export` writes one out, and a chain fro
 
 ## Adding a trust store snapshot
 
-Add it to the pinned lists at the top of `scripts/gen_trust_stores.go` and run `make trust-stores`. Commit `pkg/truststore/data` as generated; `PROVENANCE.md` there records each source's URL, version, date and SHA-256. A source whose licence does not allow redistributing the certificates gets fingerprints only, as OpenJDK does.
+Add it to the pinned lists at the top of `scripts/gen_trust_stores.go` and run `make trust-stores`. Commit `internal/truststore/data` as generated; `PROVENANCE.md` there records each source's URL, version, date and SHA-256. A source whose licence does not allow redistributing the certificates gets fingerprints only, as OpenJDK does.
 
 ## Adding a STARTTLS protocol
 

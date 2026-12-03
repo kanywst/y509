@@ -1,7 +1,7 @@
 //go:build ignore
 
 // Package main regenerates the bundled trust store snapshots in
-// pkg/truststore/data from their upstream sources.
+// internal/truststore/data from their upstream sources.
 //
 // Every source is pinned: a dated curl bundle, a certifi release on PyPI, a
 // Debian source package version, an OpenJDK GA tag, a Chromium commit. Run it
@@ -41,7 +41,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dyokto/y509/pkg/truststore"
+	"github.com/dyokto/y509/internal/truststore"
 )
 
 // Pinned sources. Each list spans releases from before and after the changes
@@ -96,7 +96,7 @@ type generator struct {
 }
 
 func main() {
-	out := flag.String("out", "pkg/truststore/data", "output directory")
+	out := flag.String("out", "internal/truststore/data", "output directory")
 	cache := flag.String("cache", "", "directory to cache downloads in (optional)")
 	flag.Parse()
 
