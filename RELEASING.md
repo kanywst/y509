@@ -37,4 +37,4 @@ Homebrew (`kanywst/tap`) and Scoop (`kanywst/scoop-bucket`) do not change.
 
 ## Verifying a release
 
-Releases after v1.17.0 (the v1.17.1 deprecation release included) are built in `dyokto/y509` and signed by `https://github.com/dyokto/y509/.github/workflows/release.yml@refs/tags/<tag>`. Releases up to v1.17.0 carry the `kanywst/y509` identity. See "Verifying releases" in the README for both commands.
+Releases after v1.17.0 (the v1.17.1 deprecation release included) are built in `dyokto/y509` and signed by `https://github.com/dyokto/y509/.github/workflows/release.yml@refs/tags/<tag>`. Releases up to v1.17.0 carry the `kanywst/y509` identity. See [docs/guide/verify-releases.md](docs/guide/verify-releases.md) for both commands.

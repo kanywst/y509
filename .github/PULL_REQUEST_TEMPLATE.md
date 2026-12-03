@@ -33,5 +33,5 @@ Also worth a look before submitting:
 - One commit per logical change; refactors separate from behaviour changes.
 - Commit messages in English, conventional-commits style.
 - Docs updated if this changes a flag, a key binding, or the --json contract:
-  README.md, man/man1/y509.1, docs/index.html.
+  README.md, docs/guide/, man/man1/y509.1, docs/index.html.
 -->
