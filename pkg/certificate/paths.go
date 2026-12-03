@@ -329,6 +329,8 @@ func (a *pathAnalysis) wasSent(c *x509.Certificate) bool {
 
 func (a *pathAnalysis) analyzeStore(store PathStore) StoreResult {
 	res := StoreResult{Store: store}
+	// The error is not needed here: chains is nil on any error, which falls
+	// through to diagnose, and diagnose verifies again to explain why.
 	chains, _ := a.verify(store.Roots, a.now)
 
 	var distrusted []PathFinding
