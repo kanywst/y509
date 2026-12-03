@@ -65,10 +65,14 @@ if (loose.length) groups.unshift({ label: 'Docs', items: loose });
   <section class="not-content" aria-labelledby="security">
     <h2 id="security">Security</h2>
     <div class="cols">
-      <div>
-        <h3>Fails closed</h3>
-        <p>Input that cannot be parsed, verified or resolved is a deny. There is no flag that skips verification outside test builds.</p>
-      </div>
+      {
+        site.failClosed !== false && (
+          <div>
+            <h3>Fails closed</h3>
+            <p>{site.failClosed ?? 'Input that cannot be parsed, verified or resolved is a deny. There is no flag that skips verification outside test builds.'}</p>
+          </div>
+        )
+      }
       <div>
         <h3>Signed releases</h3>
         <p>

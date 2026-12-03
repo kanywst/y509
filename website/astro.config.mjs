@@ -16,6 +16,8 @@ export default defineConfig({
   trailingSlash: 'always',
   // Keep the whitespace between inline elements and text that ends a line.
   compressHTML: false,
+  // Off so `--` and quotes stay as written: heading anchors then match GitHub's.
+  markdown: { smartypants: false },
   integrations: [
     starlight({
       title: site.name,
