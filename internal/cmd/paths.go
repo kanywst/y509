@@ -37,7 +37,8 @@ fetch or preload it, curl, Go, Java and Python do not.
 Paths are built with Go's crypto/x509, so a result means "a standards path
 builder with this store's roots", not the client's own verifier.
 
-The exit status is 0 when every selected store validates the chain as sent.
+The exit status is 0 when every selected store validates the chain as sent
+and every certificate in the input could be read.
 
   y509 paths example.com:443
   y509 paths chain.pem --store curl,debian-12
@@ -84,23 +85,31 @@ The exit status is 0 when every selected store validates the chain as sent.
 			enc := json.NewEncoder(cmd.OutOrStdout())
 			enc.SetIndent("", "  ")
 			enc.SetEscapeHTML(false)
-			if err := enc.Encode(certificate.NewJSONPaths(source.Host, report)); err != nil {
+			out := certificate.NewJSONPaths(source.Host, report)
+			// Nil when everything parsed, which leaves the key out, as in
+			// validate.
+			out.Unparsed = certificate.NewJSONUnparsed(source.Unparsed)
+			if err := enc.Encode(out); err != nil {
 				return fmt.Errorf("failed to write JSON: %w", err)
 			}
-		} else if err := writePathsText(cmd.OutOrStdout(), report); err != nil {
+		} else if err := writePathsText(cmd.OutOrStdout(), report, source.Unparsed); err != nil {
 			return err
 		}
 
-		return pathsVerdict(report)
+		return pathsVerdict(report, source.Unparsed)
 	},
 }
 
 // pathsVerdict turns the report into the exit status. It fails closed: a
-// report with no stores in it has validated nothing, so it is an error rather
-// than a pass.
-func pathsVerdict(report *certificate.PathsReport) error {
+// report with no stores in it has validated nothing, and a verdict on a chain
+// that is missing a block the input held is not a verdict on what was sent,
+// so both are errors rather than a pass.
+func pathsVerdict(report *certificate.PathsReport, unparsed []certificate.ParseFailure) error {
 	if len(report.Results) == 0 {
 		return errors.New("no trust store was checked")
+	}
+	if notice := describeUnparsed(unparsed); notice != "" {
+		return fmt.Errorf("%s, so the chain checked is not all the input held", notice)
 	}
 	failed := 0
 	for _, r := range report.Results {
@@ -201,7 +210,7 @@ func writeStoreList(w io.Writer, catalog *truststore.Catalog) error {
 
 // writePathsText renders the report. It is built in memory and written once,
 // so a failed write is one error to return rather than one per line.
-func writePathsText(w io.Writer, r *certificate.PathsReport) error {
+func writePathsText(w io.Writer, r *certificate.PathsReport, unparsed []certificate.ParseFailure) error {
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "Leaf:     %s (issued by %s)\n", r.Leaf.Subject.CommonName, r.Leaf.Issuer.CommonName)
 	sent := make([]string, 0, len(r.Sent))
@@ -209,6 +218,11 @@ func writePathsText(w io.Writer, r *certificate.PathsReport) error {
 		sent = append(sent, c.Subject.CommonName)
 	}
 	fmt.Fprintf(&sb, "Sent:     %s\n", strings.Join(sent, ", "))
+	// Sent is only what parsed. Say so when that was not everything, or the
+	// line describes a chain the input did not hold.
+	if notice := describeUnparsed(unparsed); notice != "" {
+		fmt.Fprintf(&sb, "Unread:   %s\n", notice)
+	}
 	fmt.Fprintf(&sb, "Time:     %s\n", r.Time.UTC().Format(time.RFC3339))
 	fmt.Fprintln(&sb, "Verifier: Go crypto/x509 with each store's roots, not the client's own verifier")
 	for _, f := range r.LeafFindings {

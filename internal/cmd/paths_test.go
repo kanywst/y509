@@ -3,6 +3,8 @@ package cmd
 import (
 	"encoding/json"
 	"encoding/pem"
+	"errors"
+	"os"
 	"strings"
 	"testing"
 
@@ -154,15 +156,64 @@ func TestPathsRejectsBadFlags(t *testing.T) {
 }
 
 func TestPathsVerdictFailsClosed(t *testing.T) {
-	if err := pathsVerdict(&certificate.PathsReport{}); err == nil {
+	if err := pathsVerdict(&certificate.PathsReport{}, nil); err == nil {
 		t.Error("a report with no stores checked must not pass")
 	}
 	pass := &certificate.PathsReport{Results: []certificate.StoreResult{{Verdict: certificate.PathValidates}}}
-	if err := pathsVerdict(pass); err != nil {
+	if err := pathsVerdict(pass, nil); err != nil {
 		t.Errorf("every store validates: %v", err)
 	}
+	unread := []certificate.ParseFailure{{Block: 2, Err: errors.New("x509: malformed certificate")}}
+	if err := pathsVerdict(pass, unread); err == nil || !strings.Contains(err.Error(), "could not be parsed") {
+		t.Errorf("an unreadable block must fail the run, got %v", err)
+	}
 	pass.Results = append(pass.Results, certificate.StoreResult{Verdict: certificate.PathNeedsIntermediate})
-	if err := pathsVerdict(pass); err == nil {
+	if err := pathsVerdict(pass, nil); err == nil {
 		t.Error("a store that needs an intermediate must fail the run")
+	}
+}
+
+// TestPathsReportsUnreadableBlocks: a chain every store validates still fails
+// when a block of the input could not be read, because the verdict is about a
+// chain the input did not hold.
+func TestPathsReportsUnreadableBlocks(t *testing.T) {
+	good, err := os.ReadFile(isrgPEM(t, yr2, yrByX1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	corrupt := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: []byte{0x30, 0x03, 0x02, 0x01, 0x00}})
+	path := write(t, "partial.pem", append(good, corrupt...))
+
+	out, err := runRoot(t, "paths", path, "--store", "curl", "--at", "2026-12-01")
+	if err == nil {
+		t.Fatalf("an input with an unreadable block must exit non-zero:\n%s", out)
+	}
+	if !strings.Contains(out, "Unread:") || !strings.Contains(out, "could not be parsed (at 2)") {
+		t.Errorf("text output does not name the unreadable block:\n%s", out)
+	}
+
+	out, err = runRoot(t, "paths", path, "--store", "curl", "--at", "2026-12-01", "--json")
+	if err == nil {
+		t.Fatal("--json: an input with an unreadable block must exit non-zero")
+	}
+	var got struct {
+		Unparsed []struct {
+			Block int `json:"block"`
+		} `json:"unparsed"`
+	}
+	if err := json.NewDecoder(strings.NewReader(out)).Decode(&got); err != nil {
+		t.Fatalf("JSON: %v\n%s", err, out)
+	}
+	if len(got.Unparsed) != 1 || got.Unparsed[0].Block != 2 {
+		t.Errorf("unparsed = %+v, want block 2", got.Unparsed)
+	}
+
+	// Everything parsed: the key is left out.
+	out, err = runRoot(t, "paths", isrgPEM(t, yr2, yrByX1), "--store", "curl", "--at", "2026-12-01", "--json")
+	if err != nil {
+		t.Fatalf("paths: %v\n%s", err, out)
+	}
+	if strings.Contains(out, `"unparsed"`) {
+		t.Errorf("unparsed present though everything parsed:\n%s", out)
 	}
 }

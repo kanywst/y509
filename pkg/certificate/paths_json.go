@@ -25,6 +25,9 @@ type JSONPaths struct {
 	LeafFindings []JSONFinding `json:"leafFindings"`
 	// Stores is one verdict per trust store, in the order asked for.
 	Stores []JSONStoreResult `json:"stores"`
+	// Unparsed lists the CERTIFICATE blocks the input held that could not be
+	// read, and so are missing from Sent. Absent when everything parsed.
+	Unparsed []JSONUnparsed `json:"unparsed,omitempty"`
 }
 
 // JSONStoreResult is one store's verdict.
