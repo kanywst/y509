@@ -18,9 +18,10 @@ const pathsLineWidth = 52
 // snapshot, one line per store. The chain is every certificate the input held,
 // in the order it was served (see pathsInput), whichever one is selected:
 // AnalyzePaths picks the leaf and refuses input that holds more than one
-// chain. It shares AnalyzePaths with `y509 paths`, which is handed the same
-// served order, so the two cannot disagree; the command shows the paths
-// themselves.
+// chain. For a live chain the leaf is also checked against the server name
+// that was sent, as `y509 paths host:port` does. It shares AnalyzePaths with
+// that command and hands it the same input, so the two cannot disagree; the
+// command shows the paths themselves.
 func (m Model) handlePathsCommand() Model {
 	if failure, ok := m.selectedUnparsed(); ok {
 		return m.alert(unreadableMessage(failure))
@@ -36,6 +37,7 @@ func (m Model) handlePathsCommand() Model {
 	opts := certificate.PathsOptions{
 		Intermediates: catalog.Intermediates(),
 		KnownRoots:    catalog.KnownRoots(),
+		DNSName:       m.pathsHost(),
 	}
 	for _, s := range catalog.Snapshots() {
 		opts.Stores = append(opts.Stores, certificate.PathStore{
@@ -52,7 +54,17 @@ func (m Model) handlePathsCommand() Model {
 	if err != nil {
 		return m.alert(fmt.Sprintf("❌  Could not build paths\n\n%v", err))
 	}
-	return m.alert(formatPathsSummary(report, len(m.unparsed)))
+	return m.alert(formatPathsSummary(report, opts.DNSName, len(m.unparsed)))
+}
+
+// pathsHost is the name the leaf has to be valid for: the SNI name sent when
+// the chain came from a server, the same value `y509 paths` takes from the
+// connection. Empty for a file or stdin, where there is no name to check.
+func (m Model) pathsHost() string {
+	if m.conn == nil {
+		return ""
+	}
+	return m.conn.ServerName
 }
 
 // pathsInput is the chain in the order it was served, which is what
@@ -70,9 +82,10 @@ func (m Model) pathsInput() []*x509.Certificate {
 }
 
 // formatPathsSummary is one line per store: a mark, the store, and the verdict
-// or the first reason it failed. unparsed counts the blocks the input held that
+// or the first reason it failed. dnsName is the name the leaf was checked
+// against, empty when none was. unparsed counts the blocks the input held that
 // could not be read, which the chain checked leaves out.
-func formatPathsSummary(r *certificate.PathsReport, unparsed int) string {
+func formatPathsSummary(r *certificate.PathsReport, dnsName string, unparsed int) string {
 	var sb strings.Builder
 	leaf := r.Leaf.Subject.CommonName
 	if textwidth.Width(leaf) > pathsLineWidth-6 {
@@ -80,6 +93,16 @@ func formatPathsSummary(r *certificate.PathsReport, unparsed int) string {
 	}
 	sb.WriteString("Trust store paths for the loaded chain\n")
 	fmt.Fprintf(&sb, "Leaf: %s\n", leaf)
+	// Say whether the name was part of the question, so a pass on a file
+	// does not read as a pass for some host.
+	host := "not checked"
+	if dnsName != "" {
+		host = dnsName
+		if textwidth.Width(host) > pathsLineWidth-6 {
+			host = textwidth.Truncate(host, pathsLineWidth-7) + "…"
+		}
+	}
+	fmt.Fprintf(&sb, "Host: %s\n", host)
 	sb.WriteString("Go crypto/x509 with each store's roots\n\n")
 	for _, res := range r.Results {
 		mark, what := "✅", res.Verdict.String()

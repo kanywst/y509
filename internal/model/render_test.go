@@ -279,6 +279,35 @@ func TestPathsInputKeepsTheServedOrder(t *testing.T) {
 	}
 }
 
+// TestHandlePathsCommandChecksTheServerName: a live chain whose leaf does not
+// cover the name sent fails every store, as `y509 paths host:port` does, and a
+// file says the name was not checked.
+func TestHandlePathsCommandChecksTheServerName(t *testing.T) {
+	leaf, intermediate, root := testChain(t)
+	m := *NewModel([]*certificate.Info{leaf, intermediate, root}, loadTestConfig(t))
+	m.SetDimensions(100, 30)
+	m.SetReady(true)
+
+	if host := m.pathsHost(); host != "" {
+		t.Errorf("pathsHost for a file = %q, want empty", host)
+	}
+	if got := m.handlePathsCommand(); !strings.Contains(got.popupMessage, "Host: not checked") {
+		t.Errorf("a file's popup does not say the name was not checked:\n%s", got.popupMessage)
+	}
+
+	m.SetConnection(&certificate.ConnectResult{Address: "other.example.com:443", ServerName: "other.example.com"})
+	if host := m.pathsHost(); host != "other.example.com" {
+		t.Errorf("pathsHost = %q, want the SNI name", host)
+	}
+	got := m.handlePathsCommand()
+	if !strings.Contains(got.popupMessage, "Host: other.example.com") {
+		t.Errorf("popup does not name the host checked:\n%s", got.popupMessage)
+	}
+	if strings.Contains(got.popupMessage, "✅") || !strings.Contains(got.popupMessage, "hostname mismatch") {
+		t.Errorf("a leaf for another name must fail on the hostname:\n%s", got.popupMessage)
+	}
+}
+
 // TestHandlePathsCommandNotesUnreadableBlocks: a pass on what parsed must not
 // read as a pass on the whole input.
 func TestHandlePathsCommandNotesUnreadableBlocks(t *testing.T) {
