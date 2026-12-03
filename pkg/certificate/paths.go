@@ -150,6 +150,10 @@ type PathFinding struct {
 	Detail string
 	// FetchURLs are AIA CA Issuers URLs that would supply what is missing.
 	FetchURLs []string
+	// sha256 identifies the certificate concerned when Subject alone may
+	// not: two roots can share a common name. Empty when there is no one
+	// certificate, and then Subject is the key.
+	sha256 string
 }
 
 // CertPath is one certification path, leaf first, anchor last.
@@ -354,6 +358,7 @@ func (a *pathAnalysis) analyzeStore(store PathStore) StoreResult {
 		distrusted = append(distrusted, PathFinding{
 			Reason:  ReasonRootDistrusted,
 			Subject: commonName(root),
+			sha256:  sha256Hex(root),
 			Detail: fmt.Sprintf("this store trusts %s only for certificates issued before %s; the leaf was issued %s",
 				commonName(root), cutoff.UTC().Format("2006-01-02"), a.leaf.NotBefore.UTC().Format("2006-01-02")),
 		})
@@ -439,6 +444,7 @@ func (a *pathAnalysis) distrustApprox(store PathStore, paths []CertPath) []PathF
 		out = append(out, PathFinding{
 			Reason:  ReasonDistrustDateApprox,
 			Subject: commonName(root),
+			sha256:  sha256Hex(root),
 			Detail: fmt.Sprintf("this store trusts %s only for certificates issued before %s; the leaf passes on its notBefore, %s, which its issuer sets. Chrome uses the earliest SCT timestamp instead, so a backdated leaf passes here and not there",
 				commonName(root), cutoff.UTC().Format("2006-01-02"), a.leaf.NotBefore.UTC().Format("2006-01-02")),
 		})
@@ -540,7 +546,7 @@ func (a *pathAnalysis) rootFindings(store PathStore, paths []CertPath) []PathFin
 	var out []PathFinding
 	for _, p := range paths {
 		root := p.Certs[len(p.Certs)-1]
-		f := PathFinding{Subject: commonName(root)}
+		f := PathFinding{Subject: commonName(root), sha256: sha256Hex(root)}
 		via := pathSummary(p)
 		switch {
 		case slices.ContainsFunc(store.NotServerAuth, root.Equal):
@@ -761,10 +767,15 @@ func chainEnds(certs []*x509.Certificate) []*x509.Certificate {
 	return ends
 }
 
+// dedupeFindings keeps the first finding per reason and certificate: by
+// fingerprint where the finding has one, so same-named roots stay apart, and
+// by subject otherwise.
 func dedupeFindings(in []PathFinding) []PathFinding {
 	var out []PathFinding
 	for _, f := range in {
-		if !slices.ContainsFunc(out, func(g PathFinding) bool { return g.Reason == f.Reason && g.Subject == f.Subject }) {
+		if !slices.ContainsFunc(out, func(g PathFinding) bool {
+			return g.Reason == f.Reason && g.Subject == f.Subject && g.sha256 == f.sha256
+		}) {
 			out = append(out, f)
 		}
 	}

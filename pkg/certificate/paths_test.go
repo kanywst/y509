@@ -468,6 +468,37 @@ func TestPathsRefusesMoreThanOneChain(t *testing.T) {
 	}
 }
 
+// TestPathsSameNamedRootsAreTwoFindings: two roots that share a name but not
+// a key are two roots, and a store that lacks both has two findings.
+func TestPathsSameNamedRootsAreTwoFindings(t *testing.T) {
+	rootA := pathsMint(t, pathsCertOpts{cn: "Same Root", isCA: true}, nil)
+	rootB := pathsMint(t, pathsCertOpts{cn: "Same Root", isCA: true}, nil)
+	viaA := pathsMint(t, pathsCertOpts{cn: "Inter", isCA: true}, rootA)
+	interName := viaA.cert.Subject
+	viaB := pathsMint(t, pathsCertOpts{isCA: true, subject: &interName, key: viaA.key}, rootB)
+	leaf := pathsMint(t, pathsCertOpts{
+		cn: "same.test", dns: []string{"same.test"}, eku: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+		notBefore: pathsNow.AddDate(0, 0, -10), notAfter: pathsNow.AddDate(0, 0, 80),
+	}, viaA)
+	other := pathsMint(t, pathsCertOpts{cn: "Other Root", isCA: true}, nil)
+
+	r := analyze(t, []*x509.Certificate{leaf.cert, viaA.cert, viaB.cert}, PathsOptions{
+		Stores:      []PathStore{{ID: "neither", Roots: []*x509.Certificate{other.cert}}},
+		KnownRoots:  []*x509.Certificate{rootA.cert, rootB.cert},
+		CurrentTime: pathsNow,
+	})
+	res := result(t, r, "neither")
+	n := 0
+	for _, f := range res.Findings {
+		if f.Reason == ReasonRootAbsent {
+			n++
+		}
+	}
+	if n != 2 {
+		t.Errorf("%d root-absent findings, want one per root: %+v", n, res.Findings)
+	}
+}
+
 func TestPathsEmptyChain(t *testing.T) {
 	if _, err := AnalyzePaths(nil, PathsOptions{}); err == nil {
 		t.Error("an empty chain must be an error")
