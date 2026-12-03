@@ -2,10 +2,16 @@ package certificate
 
 import (
 	"bytes"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/asn1"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -323,5 +329,135 @@ func TestJSONReport_ConnectionOmittedWithoutHandshake(t *testing.T) {
 	}
 	if !bytes.Contains(encoded, []byte(`"tlsVersion":"TLS 1.2"`)) {
 		t.Errorf("connection missing or wrong after a handshake: %s", encoded)
+	}
+}
+
+// selfSigned mints a certificate from template, signed by its own key, so a
+// test can set the extensions issue() leaves at their defaults.
+func selfSigned(t *testing.T, template *x509.Certificate) *x509.Certificate {
+	t.Helper()
+
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	template.SerialNumber = randomSerial(t)
+	template.NotBefore = time.Now().Add(-time.Hour)
+	template.NotAfter = time.Now().Add(24 * time.Hour)
+	der, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cert, err := x509.ParseCertificate(der)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return cert
+}
+
+// chainEntry marshals a one-certificate report and returns its chain entry as
+// the consumer sees it.
+func chainEntry(t *testing.T, cert *x509.Certificate) map[string]any {
+	t.Helper()
+
+	_, decoded := marshal(t, NewJSONReport("", AnalyzeChain([]*x509.Certificate{cert}), nil))
+	chain, ok := decoded["chain"].([]any)
+	if !ok || len(chain) != 1 {
+		t.Fatalf("chain = %v, want one entry", decoded["chain"])
+	}
+	return chain[0].(map[string]any)
+}
+
+// TestJSONReport_UsageAndKeyIDs: the usages, the key identifiers and the basic
+// constraints the TUI shows on the Misc tab must be in the JSON too.
+func TestJSONReport_UsageAndKeyIDs(t *testing.T) {
+	root, rootKey := issue(t, "Root CA", true, nil, nil)
+	leaf, _ := issue(t, "leaf.example.com", false, root, rootKey)
+
+	_, decoded := marshal(t, NewJSONReport("", AnalyzeChain([]*x509.Certificate{leaf, root}), nil))
+	chain := decoded["chain"].([]any)
+	gotLeaf, gotRoot := chain[0].(map[string]any), chain[1].(map[string]any)
+
+	if got := fmt.Sprint(gotLeaf["keyUsage"]); got != "[digitalSignature]" {
+		t.Errorf("leaf keyUsage = %s", got)
+	}
+	if got := fmt.Sprint(gotLeaf["extKeyUsage"]); got != "[serverAuth]" {
+		t.Errorf("leaf extKeyUsage = %s", got)
+	}
+	if got := fmt.Sprint(gotRoot["keyUsage"]); got != "[keyCertSign cRLSign]" {
+		t.Errorf("root keyUsage = %s", got)
+	}
+	if _, ok := gotRoot["extKeyUsage"]; ok {
+		t.Errorf("root extKeyUsage = %v, want it absent", gotRoot["extKeyUsage"])
+	}
+
+	if got := fmt.Sprint(gotLeaf["basicConstraints"]); got != "map[ca:false]" {
+		t.Errorf("leaf basicConstraints = %s", got)
+	}
+	if got := fmt.Sprint(gotRoot["basicConstraints"]); got != "map[ca:true]" {
+		t.Errorf("root basicConstraints = %s, want no pathLen", got)
+	}
+
+	// Go fills in the root's SKI and copies it into the leaf's AKI, which is
+	// the link a consumer follows.
+	ski, _ := gotRoot["subjectKeyId"].(string)
+	if ski == "" || ski != hex.EncodeToString(root.SubjectKeyId) {
+		t.Errorf("root subjectKeyId = %q, want %x", ski, root.SubjectKeyId)
+	}
+	if aki := gotLeaf["authorityKeyId"]; aki != ski {
+		t.Errorf("leaf authorityKeyId = %v, want the root's subjectKeyId %q", aki, ski)
+	}
+}
+
+// TestJSONReport_BasicConstraintsPathLen: pathLen 0 and no limit are different
+// answers, and a certificate without the extension is different again.
+func TestJSONReport_BasicConstraintsPathLen(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		template *x509.Certificate
+		want     string
+	}{
+		{"pathLen 0", &x509.Certificate{IsCA: true, BasicConstraintsValid: true, MaxPathLenZero: true}, "map[ca:true pathLen:0]"},
+		{"pathLen 2", &x509.Certificate{IsCA: true, BasicConstraintsValid: true, MaxPathLen: 2}, "map[ca:true pathLen:2]"},
+		{"no limit", &x509.Certificate{IsCA: true, BasicConstraintsValid: true, MaxPathLen: -1}, "map[ca:true]"},
+	} {
+		entry := chainEntry(t, selfSigned(t, tc.template))
+		if got := fmt.Sprint(entry["basicConstraints"]); got != tc.want {
+			t.Errorf("%s: basicConstraints = %s, want %s", tc.name, got, tc.want)
+		}
+	}
+
+	entry := chainEntry(t, selfSigned(t, &x509.Certificate{}))
+	if bc, ok := entry["basicConstraints"]; ok {
+		t.Errorf("no extension: basicConstraints = %v, want it absent", bc)
+	}
+}
+
+// TestJSONReport_Endpoints: the AIA, OCSP and CRL URLs, and an extended key
+// usage Go does not know, which comes back as its OID.
+func TestJSONReport_Endpoints(t *testing.T) {
+	entry := chainEntry(t, selfSigned(t, &x509.Certificate{
+		IssuingCertificateURL: []string{"http://ca.example/issuer.crt"},
+		OCSPServer:            []string{"http://ocsp.example"},
+		CRLDistributionPoints: []string{"http://crl.example/a.crl", "http://crl.example/b.crl"},
+		UnknownExtKeyUsage:    []asn1.ObjectIdentifier{{1, 3, 6, 1, 4, 1, 311, 20, 2, 2}},
+	}))
+
+	for field, want := range map[string]string{
+		"caIssuers":             "[http://ca.example/issuer.crt]",
+		"ocspServers":           "[http://ocsp.example]",
+		"crlDistributionPoints": "[http://crl.example/a.crl http://crl.example/b.crl]",
+		"extKeyUsage":           "[1.3.6.1.4.1.311.20.2.2]",
+	} {
+		if got := fmt.Sprint(entry[field]); got != want {
+			t.Errorf("%s = %s, want %s", field, got, want)
+		}
+	}
+
+	bare := chainEntry(t, selfSigned(t, &x509.Certificate{}))
+	for _, field := range []string{"caIssuers", "ocspServers", "crlDistributionPoints", "keyUsage", "extKeyUsage", "authorityKeyId"} {
+		if v, ok := bare[field]; ok {
+			t.Errorf("%s = %v on a certificate without it, want it absent", field, v)
+		}
 	}
 }

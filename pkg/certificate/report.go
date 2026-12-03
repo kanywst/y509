@@ -3,6 +3,7 @@ package certificate
 import (
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/hex"
 	"time"
 )
 
@@ -325,6 +326,14 @@ type JSONExtension struct {
 	Critical bool   `json:"critical"`
 }
 
+// JSONBasicConstraints is the basic constraints extension. PathLen is absent
+// when the certificate sets no limit, and 0 when it forbids further CAs, which
+// is the distinction a technically constrained subordinate turns on.
+type JSONBasicConstraints struct {
+	CA      bool `json:"ca"`
+	PathLen *int `json:"pathLen,omitempty"`
+}
+
 // JSONIDN is one internationalized name, as its xn-- form and as Unicode.
 // For one that fails IDNA validation, only the spelling the certificate
 // carries is present and error says why.
@@ -503,6 +512,25 @@ type JSONCertificate struct {
 	ExceedsCABMaxLifetime bool `json:"exceedsCabMaxLifetime"`
 	// IsCA is the basic constraints CA bit.
 	IsCA bool `json:"isCa"`
+	// BasicConstraints is absent when the certificate has no basic
+	// constraints extension, which IsCA alone cannot tell apart from CA:no.
+	BasicConstraints *JSONBasicConstraints `json:"basicConstraints,omitempty"`
+	// KeyUsage and ExtKeyUsage are the usages the certificate asserts, named
+	// as RFC 5280 names them. An extended key usage Go does not know is its
+	// OID. A client that refuses a certificate for its usage rarely says which
+	// one, so these are what to compare against.
+	KeyUsage    []string `json:"keyUsage,omitempty"`
+	ExtKeyUsage []string `json:"extKeyUsage,omitempty"`
+	// SubjectKeyID and AuthorityKeyID are lowercase hex, like the fingerprint.
+	// A child's authorityKeyId matching its parent's subjectKeyId is how
+	// issuers are told apart when two share a name.
+	SubjectKeyID   string `json:"subjectKeyId,omitempty"`
+	AuthorityKeyID string `json:"authorityKeyId,omitempty"`
+	// CAIssuers, OCSPServers and CRLDistributionPoints are the URLs the
+	// certificate points clients at for its issuer and its revocation status.
+	CAIssuers             []string `json:"caIssuers,omitempty"`
+	OCSPServers           []string `json:"ocspServers,omitempty"`
+	CRLDistributionPoints []string `json:"crlDistributionPoints,omitempty"`
 	// SelfSigned reports whether the subject and issuer match.
 	SelfSigned bool `json:"selfSigned"`
 	// DNSNames and IPAddresses are the subject alternative names, which is what
@@ -626,6 +654,30 @@ func newJSONCertificate(index int, cert *x509.Certificate, now time.Time) JSONCe
 	if cert.SerialNumber != nil {
 		entry.SerialNumber = cert.SerialNumber.Text(16)
 	}
+
+	if cert.BasicConstraintsValid {
+		bc := &JSONBasicConstraints{CA: cert.IsCA}
+		switch {
+		case !cert.IsCA:
+		case cert.MaxPathLenZero:
+			bc.PathLen = new(int)
+		case cert.MaxPathLen > 0:
+			pathLen := cert.MaxPathLen
+			bc.PathLen = &pathLen
+		}
+		entry.BasicConstraints = bc
+	}
+	entry.KeyUsage = KeyUsageNames(cert)
+	entry.ExtKeyUsage = ExtKeyUsageNames(cert)
+	if len(cert.SubjectKeyId) > 0 {
+		entry.SubjectKeyID = hex.EncodeToString(cert.SubjectKeyId)
+	}
+	if len(cert.AuthorityKeyId) > 0 {
+		entry.AuthorityKeyID = hex.EncodeToString(cert.AuthorityKeyId)
+	}
+	entry.CAIssuers = cert.IssuingCertificateURL
+	entry.OCSPServers = cert.OCSPServer
+	entry.CRLDistributionPoints = cert.CRLDistributionPoints
 
 	entry.EmailAddresses = cert.EmailAddresses
 	for _, uri := range cert.URIs {
