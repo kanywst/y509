@@ -219,6 +219,10 @@ y509 validate example.com:443 --json | jq .
 - `chain[].noExpiry` is true for the RFC 5280 `9999-12-31` sentinel, a certificate with no well-defined expiration. `daysUntilExpiry` and `validityDays` still carry the real arithmetic, so read `noExpiry` before printing them.
 - `chain[].scts` lists the embedded SCTs as `{logId, log, operator, logState, timestamp}`, with logs named from a bundled copy of Google's CT log list (`make ct-logs` refreshes it). Nothing is verified or fetched. `log`, `operator` and `logState` are absent for a log the list does not know. If the list is damaged, `sctError` says why and `scts` keeps what was read before the damage.
 - `chain[].extensions` lists every extension as `{oid, name, critical}`. `name` is absent for one y509 does not know.
+- `chain[].keyUsage` and `chain[].extKeyUsage` name the usages as RFC 5280 does (`digitalSignature`, `serverAuth`). An extended key usage y509 does not know is its OID. Absent when the certificate has none.
+- `chain[].basicConstraints` is `{ca, pathLen}`. `pathLen` is absent when there is no limit and `0` when the CA may not issue further CAs. The whole object is absent when the certificate has no basic constraints extension.
+- `chain[].subjectKeyId` and `chain[].authorityKeyId` are lowercase hex. A certificate's `authorityKeyId` matches its issuer's `subjectKeyId`.
+- `chain[].caIssuers`, `chain[].ocspServers` and `chain[].crlDistributionPoints` are the AIA, OCSP and CRL URLs the certificate carries. Nothing is fetched.
 - `chain[].idns` lists the internationalized names among the common name and `dnsNames` as `{ascii, unicode}`. For a name that fails IDNA validation, only the spelling the certificate carries is present and `error` says why. Absent when there are none.
 
 The exit code alone cannot tell `self-anchored` from `broken`, or say anything about how the chain was served. JSON can:
