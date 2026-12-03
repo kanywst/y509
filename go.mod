@@ -1,3 +1,4 @@
+// Deprecated: moved to github.com/dyokto/y509
 module github.com/kanywst/y509
 
 go 1.27.4
