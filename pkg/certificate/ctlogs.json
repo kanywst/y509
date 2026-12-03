@@ -1,7 +1,7 @@
 {
   "source": "https://www.gstatic.com/ct/log_list/v3/all_logs_list.json",
-  "version": "97.4",
-  "timestamp": "2026-11-17T13:38:31Z",
+  "version": "98.15",
+  "timestamp": "2026-12-02T13:41:15Z",
   "logs": [
     {
       "id": "+ZgQ1evkfhzxtCH/beNb+MHsluJeBNv8dW9r5FxlXMo=",
@@ -135,8 +135,8 @@
       "id": "4dKdGNWYRqtrkGI4apITCdTpLfH53HY9uCEBs7uuIdc=",
       "description": "SHECA Hongkou2027h2",
       "operator": "SHECA",
-      "state": "pending",
-      "stateSince": "2026-11-12T20:30:00Z",
+      "state": "rejected",
+      "stateSince": "2026-11-24T16:00:00Z",
       "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEkVFqxc87Jbp+gh24G7/+9D4CfY3jiOgKM6958e732nkSdPXVkf+hecmjU+MzrnFGbgPrg16aucNxVok6ntBaaw=="
     },
     {
@@ -167,8 +167,8 @@
       "id": "6+a9C+qJOkTtPzg+2/4QzZnxhphufXsmsBqEMk57934=",
       "description": "IPng Networks Halloumi2028h1",
       "operator": "IPng Networks",
-      "state": "qualified",
-      "stateSince": "2026-09-09T13:45:00Z",
+      "state": "usable",
+      "stateSince": "2026-11-19T13:50:00Z",
       "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEQVDEFJcCWS8jtF8M3uMfghI3wMo6VwH2Cpf/9P1x9/sv7aV8WSnrw7pq0EW1njmLo/6FBoCWHLpqoGKmBZKDVg=="
     },
     {
@@ -183,8 +183,8 @@
       "id": "6yfKv1JFhTd94npcCJdaCgAuI9K98ksx0URHxEzTYDM=",
       "description": "SHECA Pudong2028h2",
       "operator": "SHECA",
-      "state": "pending",
-      "stateSince": "2026-11-12T20:30:00Z",
+      "state": "rejected",
+      "stateSince": "2026-11-24T16:00:00Z",
       "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo5psphUD2SnYs40GW7/32j3LbqxWIquEYecGqI7NaJaUndirrHmhBwd+3iQEw75PLsU8WLkzxH2UH6GM4z+3/A=="
     },
     {
@@ -192,6 +192,14 @@
       "description": "Google CoachAndHorses2027h2",
       "operator": "Google",
       "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEc3Si5lBbzwec+dc+rf1kzMt6SmTjlzEXJe0YH7tbHCKhOiggbxL/q/Hime2H/FxjcBspBQCwAv0ocWJMA6ghyA=="
+    },
+    {
+      "id": "7UHICbnwnTEQRj4kGrXcpoOKtC8zO3b6BixxT5muFqo=",
+      "description": "SSL.com Apollo2028h2",
+      "operator": "SSL.com",
+      "state": "pending",
+      "stateSince": "2026-12-01T13:42:17Z",
+      "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEXxK5dQrpRvs67Ht4U/WPXDeEwUw6KlmjF7JxvIkbsFUjGghsGrrlVq3SD2F3SVxJFZAHNoVU7g2zz61ygzaPtg=="
     },
     {
       "id": "7drrgVxjITRJtHvlB3kFq9DZMUfCesUUazvFjkPptsc=",
@@ -219,8 +227,8 @@
       "id": "A18eYQnn44YBqbhkHlfl9aePeIcnUy/PQlPx68mqDzk=",
       "description": "Geomys Tuscolo2028h2",
       "operator": "Geomys",
-      "state": "qualified",
-      "stateSince": "2026-09-09T13:45:00Z",
+      "state": "usable",
+      "stateSince": "2026-11-19T13:50:00Z",
       "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEFvXbrz+N3iRcf4pomNlyVokxas/fGQu1DqxIbZ9M34w9W98lDao2v6qV7mRDDDcoh2kSfyAe6GxLuBMrmRPEMg=="
     },
     {
@@ -243,16 +251,16 @@
       "id": "ALNWz93lJLRlXUxjZTxSUMQ04goEhRA5uv1kzlyFq2s=",
       "description": "IPng Networks Halloumi2028h2",
       "operator": "IPng Networks",
-      "state": "qualified",
-      "stateSince": "2026-09-09T13:45:00Z",
+      "state": "usable",
+      "stateSince": "2026-11-19T13:50:00Z",
       "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEEZvv84G/hcMbLeIokkLkT0JPzRkdV5VvAXpWGYJGwwETCO447iGSZScyW0ROuNbvsotXYjs02ADpW+6OTD0hXg=="
     },
     {
       "id": "ANXCUqZpzf6O0sgXpi5M/O2SyHSR7pccmv3bUoh4hag=",
       "description": "IPng Networks Gouda2028h2",
       "operator": "IPng Networks",
-      "state": "qualified",
-      "stateSince": "2026-09-09T13:45:00Z",
+      "state": "usable",
+      "stateSince": "2026-11-19T13:50:00Z",
       "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAENtjPyH/uZmZuu4RQSJU0p+unP9ZZKv/Z4MLpQhdbiFGgUBIgBr6urLPCIzSFZuM4HhgnnwiI4aS7Wpi0kMEoNw=="
     },
     {
@@ -283,16 +291,16 @@
       "id": "EgXQJVrBiTyuVBBwPE8Sc/yXAOErWEp/gGrcVVWAwLE=",
       "description": "IPng Networks Gouda2028h1",
       "operator": "IPng Networks",
-      "state": "qualified",
-      "stateSince": "2026-09-09T13:45:00Z",
+      "state": "usable",
+      "stateSince": "2026-11-19T13:50:00Z",
       "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE5mgCmJbPo4B+gxJf8U94HykKo0cBsGsqnSu/ycQ61WGS6b/XL2StiN28YF8/8I4GmLQBDUkz1sTOG4syBcKYMw=="
     },
     {
       "id": "F23RQr8KrLyBjUUTu9zDCtteWTJiU5KLmtfLdg/247k=",
       "description": "Geomys Trastevere2027h1",
       "operator": "Geomys",
-      "state": "qualified",
-      "stateSince": "2026-09-09T13:45:00Z",
+      "state": "usable",
+      "stateSince": "2026-11-19T13:50:00Z",
       "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEcGYiRUG5f1qpqGWsFjfXZZT5NqkWVUJdtRSsWyhKOXXryyIIlfsUtKhmqJSPJhkxS9U1hgPQZ5dzXDA5x/5pYA=="
     },
     {
@@ -568,6 +576,14 @@
       "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEw5SUl2yfd5TFSqUGv7A+I5+TpLe+zEccmtWVQakQQtOHYKqH8TbycalFx5xaqE5PU4NEwwnAJ9FWeT/6QaovZw=="
     },
     {
+      "id": "RbLWUBLpjLFRPD6Qlm16X5G3wqnso3OO6GIER4BHjaU=",
+      "description": "SSL.com Apollo2028h1",
+      "operator": "SSL.com",
+      "state": "pending",
+      "stateSince": "2026-12-01T13:42:17Z",
+      "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEOG/kpuR9Vqy5AsdFem8e31vn9xpgQZ8VsMlIjF7BnLIM+yR1dn1Z59MurXTQo/hKuoLcJ5rlmEGNqNyFPES7MQ=="
+    },
+    {
       "id": "Rq+GPTs+5Z+ld96oJF02sNntIqIj9GF3QSKUUu6VUF8=",
       "description": "Geomys Tuscolo2026h2",
       "operator": "Geomys",
@@ -623,9 +639,17 @@
       "id": "TefD7+U3ZpoMsB44OPqv3PCMmoBWM55wK1iVm9FxiS4=",
       "description": "Geomys Tuscolo2028h1",
       "operator": "Geomys",
-      "state": "qualified",
-      "stateSince": "2026-09-09T13:45:00Z",
+      "state": "usable",
+      "stateSince": "2026-11-19T13:50:00Z",
       "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEoCrY9Jw/QWI36H+7Y8UlXfNOxk2Atg3H3nXSqLKz52sV4RV9ERRq/IjD4uSP/k5xCT+4nHCjAL8kRjGUeslejw=="
+    },
+    {
+      "id": "Ub+Wl0hsGOo8dux9utzJxIvbrWyaN89zxMWtUWb/2gU=",
+      "description": "SSL.com Apollo2027h2",
+      "operator": "SSL.com",
+      "state": "pending",
+      "stateSince": "2026-12-01T13:42:17Z",
+      "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEWksEJFuR9SQAulvRyoGynpq7Vidve53F0H33JnAyX5pro0oND6wAW9Nkn2kSY+deJmR/gm1Gg2n0OAVSs5vfsg=="
     },
     {
       "id": "V+RgJ5TwE01vJbkN3nyKr9cuefY8ogzD9dFPs4lFv1U=",
@@ -764,6 +788,14 @@
       "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEwR1FtiiMbpvxR+sIeiZ5JSCIDIdTAPh7OrpdchcrCcyNVDvNUq358pqJx2qdyrOI+EjGxZ7UiPcN3bL3Q99FqA=="
     },
     {
+      "id": "bVLqboyjva5WKR2XpjBVWj1RTSOX0b7TBDE1kdclJz8=",
+      "description": "SSL.com Apollo2027h1",
+      "operator": "SSL.com",
+      "state": "pending",
+      "stateSince": "2026-12-01T13:42:17Z",
+      "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEheHl9fk96mWRtpdnHJl9AuBX9JoCCCbCeNaieRvr2gedrBm6GkwFwR/l1xowqmh92Uh/J13p4whgNiNYI2ni9w=="
+    },
+    {
       "id": "bdyd6YsZgQp1oXcR+tZVoOVbdYzpKkXZg27d9PznIBM=",
       "description": "Microsec Eszigno2028h1",
       "operator": "Microsec",
@@ -815,8 +847,8 @@
       "id": "dZIIKK86Y1XymO0JfjR1dfm5hDwR4TkfV0QpnxyujO4=",
       "description": "Geomys Trastevere2027h2",
       "operator": "Geomys",
-      "state": "qualified",
-      "stateSince": "2026-09-09T13:45:00Z",
+      "state": "usable",
+      "stateSince": "2026-11-19T13:50:00Z",
       "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEJPGejk3XdRtqgzqM5SJPvN9Y6CpSincXJAFPzR4+/hP6KuWhmeL1GVCnbYJ2hFS94pE8k7feYNGB6tuYkvXw2Q=="
     },
     {
@@ -873,8 +905,8 @@
       "id": "j5ct6c9T2eqhZDHY6vWLWGZ8/QysT5c0VLGZaVHvlYc=",
       "description": "Geomys Trastevere2028h1",
       "operator": "Geomys",
-      "state": "qualified",
-      "stateSince": "2026-09-09T13:45:00Z",
+      "state": "usable",
+      "stateSince": "2026-11-19T13:50:00Z",
       "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE05RdO9dxuePFpoo+c/h8Aj9iOsl3dRzRJarigJiLWXEtm9JV9n0rs9M/fDVSSwGEh2p9PUO8RR1+6Bt77v2iLQ=="
     },
     {
@@ -1023,8 +1055,8 @@
       "id": "sDXT6fTaACkCGHHEW6UpidrdUb2Mnota0zrt0LP1xC0=",
       "description": "SHECA Pudong2028h1",
       "operator": "SHECA",
-      "state": "pending",
-      "stateSince": "2026-11-12T20:30:00Z",
+      "state": "rejected",
+      "stateSince": "2026-11-24T16:00:00Z",
       "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEa4TAYlRRZLhZTlvKkgG6vy8Ze1WPmenM3RnFF/UojCsWLG50UkGC/mhIVUURy6Kfx1PE/134+oH6sMHbh6AC3Q=="
     },
     {
@@ -1119,8 +1151,8 @@
       "id": "y6VZ4BSDyZ+U7N2er0ezmWM1bZ/1wShe6un50SqgTMc=",
       "description": "Geomys Trastevere2028h2",
       "operator": "Geomys",
-      "state": "qualified",
-      "stateSince": "2026-09-09T13:45:00Z",
+      "state": "usable",
+      "stateSince": "2026-11-19T13:50:00Z",
       "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEB4h5MMLSgZuO0R2uMCvA/5WYIvsiYMcYLviqSqL6RNnpOnXiGlz49iWeo7n0R+v9CUj0Clv2In5EwnHwGK2/Tw=="
     },
     {
@@ -1141,8 +1173,8 @@
       "id": "yMaDuhp5vKPNGyZsbZ6MzSf0hFEMerHyV59nUhBYOgM=",
       "description": "Geomys Trastevere2026h2",
       "operator": "Geomys",
-      "state": "qualified",
-      "stateSince": "2026-09-09T13:45:00Z",
+      "state": "usable",
+      "stateSince": "2026-11-19T13:50:00Z",
       "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEEzFcfnR+P+xG2TA2LWjhkeMcQMTU62r6koepINb7hwcl/hitPLeUzD3vRDpNyvq+9Vrci1FEmctYDWH+iZ2hww=="
     },
     {
