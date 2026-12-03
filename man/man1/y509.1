@@ -17,6 +17,9 @@ y509 \- inspect and validate X.509 certificate chains
 .B y509 diff
 \fIA\fR \fIB\fR
 .br
+.B y509 paths
+[\fIOPTIONS\fR] [\fIFILE\fR | \fIHOST\fR:\fIPORT\fR]
+.br
 .B y509 completion
 \fISHELL\fR
 .br
@@ -81,6 +84,21 @@ when the chains are identical and
 .B 1
 when they differ, following
 .BR diff (1).
+.TP
+.B paths
+Build every certification path from the leaf to each bundled trust store's
+roots and report, per store, whether the chain validates and why not: the root
+is absent from that store version or not trusted there for serverAuth, the
+path needs an intermediate or cross\-sign the server did not send, a CA
+certificate on the only path is expired or not yet valid, the extended key
+usage or name constraints exclude the leaf, or the host name does not match.
+The stores are dated snapshots of curl's CA bundle, Python certifi, Debian
+ca\-certificates, OpenJDK cacerts and the Chrome Root Store, bundled with the
+binary; nothing is fetched. Paths are built with Go's crypto/x509, so a result
+describes a standards path builder with that store's roots, not the client
+itself. Exits
+.B 0
+when every selected store validates the chain as sent.
 .TP
 .B completion
 Write a shell completion script for \fBbash\fR, \fBzsh\fR, \fBfish\fR or
@@ -173,6 +191,28 @@ past their nextUpdate.
 Findings go under
 .B revocation
 in JSON and do not change the exit status.
+.SH PATHS OPTIONS
+.TP
+.BI \-\-store " LIST"
+Comma\-separated snapshot IDs or families (\fBcurl\fR, \fBcertifi\fR,
+\fBdebian\fR, \fBopenjdk\fR, \fBchrome\fR). Default: every snapshot.
+.TP
+.B \-\-list\-stores
+List the bundled snapshots with their version, date and source, and exit.
+.TP
+.BI \-\-at " TIME"
+Verify at \fITIME\fR, RFC 3339 or YYYY\-MM\-DD, instead of now.
+.TP
+.BI \-\-host " NAME"
+Also check that the leaf is valid for \fINAME\fR. A live target checks the
+host dialled.
+.TP
+.BI \-\-intermediates " FILE"
+Extra intermediates for path building: a PEM bundle, or a CCADB CSV report
+with a PEM column.
+.TP
+.B \-\-json
+Emit the result as JSON on standard output.
 .SH EXIT STATUS
 .B y509 validate
 exits
@@ -210,6 +250,9 @@ Validate the chain.
 Redial the server and replace the chain with what it serves now. Only bound
 when the chain came from a live connection; a failed redial leaves the previous
 chain on screen.
+.TP
+.B p
+Check the chain against every bundled trust store snapshot, one line per store.
 .TP
 .B e
 Export the selected certificate.
@@ -264,6 +307,12 @@ Fail on a revoked or stale stapled OCSP response:
 .TP
 Fail on anything a FIPS\-mode client would reject:
 .B y509 validate example.com:443 \-\-policy fips
+.TP
+See which client trust stores accept a chain, and why the others do not:
+.B y509 paths example.com:443
+.TP
+Check one store family at a fixed time:
+.B y509 paths chain.pem \-\-store debian \-\-at 2026\-03\-01
 .TP
 Verify against an internal CA:
 .B y509 validate chain.pem \-\-roots internal\-ca.pem

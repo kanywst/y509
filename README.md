@@ -143,6 +143,73 @@ Chain as presented:
 
 The chain verified (the macOS verifier fetched the intermediate) but is still misconfigured. y509 also reports redundant roots, wrong order, duplicates and unrelated certificates.
 
+### Will it validate on that client?
+
+`validate` answers for the machine you run it on. `paths` answers for clients with older or different trust stores: it builds every certification path from the leaf to each bundled store's roots, cross-signs included, and says per store whether the chain validates and why not.
+
+```bash
+y509 paths example.com:443
+y509 paths chain.pem --store curl,debian-12 --at 2026-04-01
+y509 paths chain.pem --json | jq -r '.stores[] | "\(.id) \(.verdict)"'
+y509 paths --list-stores
+```
+
+```text
+$ y509 paths letsencrypt.org:443 --store curl-2021-10-26,curl-2026-12-03,debian-12
+Leaf:     letsencrypt.org (issued by YE2)
+Sent:     letsencrypt.org, YE2, Root YE, ISRG Root X2
+Time:     2026-12-03T15:18:29Z
+Verifier: Go crypto/x509 with each store's roots, not the client's own verifier
+
+STORE            VERSION           RESULT
+curl-2021-10-26  2021-10-26        ✅ validates
+curl-2026-12-03  2026-12-03        ✅ validates
+debian-12        20230311+deb12u1  ✅ validates
+
+curl-2021-10-26 (curl CA bundle (Mozilla) 2021-10-26): validates
+  path 1: letsencrypt.org [sent] -> YE2 [sent] -> Root YE [sent] -> ISRG Root X2 [sent] -> ISRG Root X1 [store]
+
+curl-2026-12-03 (curl CA bundle (Mozilla) 2026-12-03): validates
+  path 1: letsencrypt.org [sent] -> YE2 [sent] -> Root YE [sent] -> ISRG Root X2 [store]
+  path 2: letsencrypt.org [sent] -> YE2 [sent] -> Root YE [sent] -> ISRG Root X2 [sent] -> ISRG Root X1 [store]
+...
+```
+
+The 2021 store predates ISRG Root X2, so it only validates because the server also sends X2 cross-signed by X1. Drop that certificate and the 2021 store reports `needs intermediate`; drop the Root YE cross-sign too and every store reports `needs intermediate`, because none of them has the Generation Y roots yet.
+
+| Verdict | Exit | Meaning |
+| :--- | :--: | :--- |
+| validates | 0 | a path exists from what the server sent |
+| needs intermediate | 1 | a path exists only through a bundled intermediate or cross-sign the server did not send; browsers fetch or preload it, curl, Go, Java and Python do not |
+| fails | 1 | no path to this store's roots |
+
+The exit status is 0 only when every selected store validates. Each failure carries a reason: `root absent` (with the root the path would end at), `root not trusted for serverAuth`, `root distrusted` (Chrome's cut-off dates), `missing intermediate`, `unknown issuer` (with the AIA URL), `CA outside validity` (an expired or not-yet-valid intermediate or cross-sign on the only path), `EKU mismatch`, `name constraints`, `hostname mismatch`, `expired`. A validating store can still report `served invalid CA`: the server sent an expired cross-sign that a path builder routes around and a client that follows the order sent does not. `lifetime exceeds BR limit` is reported once for a leaf any store trusts whose validity exceeds the CA/Browser Forum Baseline Requirements section 6.3.2 maximum for its `notBefore` (398 days before 2026-03-15, 200 from then, 100 from 2027-03-15, 47 from 2029-03-15).
+
+The stores are dated snapshots, bundled and listed in [`pkg/truststore/data/PROVENANCE.md`](pkg/truststore/data/PROVENANCE.md) with source URL, version, date and SHA-256:
+
+| Family | Snapshots | Source | Licence |
+| :--- | :--- | :--- | :--- |
+| `curl` | 2021-10-26, 2023-01-10, 2025-12-02, 2026-12-03 | `curl.se/ca/cacert-<date>.pem` | MPL-2.0 |
+| `certifi` | 2021.10.8, 2025.1.31, 2026.11.20 | PyPI wheels | MPL-2.0 |
+| `debian` | 12 (20230311+deb12u1), 13 (20250419+deb13u1) | `certdata.txt` and `blacklist.txt` of the source package | MPL-2.0 |
+| `openjdk` | 17.0.21, 21.0.13 | `cacerts` at the GA tag | GPL-2.0 with Classpath exception; fingerprints only, not redistributed |
+| `chrome` | 45 | `root_store.textproto` at a pinned Chromium commit | BSD-3-Clause |
+
+Also bundled for path building: ISRG Root YE and YR, the Generation Y intermediates YE1-3 and YR1-3, the cross-signs YE by X2, YR by X1 and X2 by X1, and Let's Encrypt R10-R14 and E5-E9 with their X1 cross-signs. `--intermediates` adds more from a PEM bundle or a [CCADB](https://www.ccadb.org/resources) CSV report with a PEM column. `make trust-stores` regenerates everything from the pinned sources; the output is byte-identical unless a source changed.
+
+The data adds 544,768 bytes to the linux/amd64 binary (15,941,792 to 16,486,560, +3.4%) and 513,840 to darwin/arm64 (15,203,394 to 15,717,234), of which 346,287 bytes are the embedded `certs.der.gz` (274 certificates) and `stores.json`. Measured with `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" ./cmd/y509` on go1.27.4, on 28555f8 (v1.18.0) and on the commit that added `paths`.
+
+Where this departs from the clients it models:
+
+- **The verifier is Go's.** Paths are built by `crypto/x509`, which departs from a strict reading of RFC 5280 section 6 in edge cases (see [golang/go#65085](https://github.com/golang/go/issues/65085)) and differs from OpenSSL, NSS, Java PKIX and the platform verifiers in which path it prefers and what it tolerates. A result means "a standards path builder with this store's roots", not "this client".
+- **Chrome constraints** are evaluated for the newest Chrome. `sct_not_after` is compared with the leaf's `notBefore`, not with its SCT timestamps.
+- **Distrust dates in NSS** (`CKA_NSS_SERVER_DISTRUST_AFTER`) are not modelled: curl and certifi bundles do not carry them, and Debian ignores them. Firefox enforces them.
+- **OpenJDK's distrust policies** (`jdk.security.caDistrustPolicies`) are not modelled. Every `cacerts` entry is trusted for every purpose.
+- **Revocation** is not checked: no CRL, OCSP, OneCRL or CRLSets.
+- **Trust bits** beyond serverAuth exist only for Debian, which is rebuilt from `certdata.txt` with the selection rule of its `certdata2pem.py` rather than read from the binary package. curl and certifi ship serverAuth roots only.
+- **Roots Go cannot parse** (one with a negative serial number in the 2021 bundles) are left out. Go could not anchor a path at them either.
+- **Time** is now, or `--at`. A snapshot's date says which store a client has, not when it runs.
+
 ### Machine-readable output
 
 `y509 <target> --json` prints the chain without a trust verdict:
@@ -337,6 +404,7 @@ jobs:
 |     `/`     | Search                                         |
 |     `f`     | Filter (expired, expiring, valid, self-signed) |
 |     `v`     | Validate certificate                           |
+|     `p`     | Check against every bundled trust store        |
 |     `r`     | Redial the server (live connections only)      |
 |     `e`     | Export certificate (filename + format form)    |
 |     `y`     | Copy selected certificate as PEM (OSC52)       |
