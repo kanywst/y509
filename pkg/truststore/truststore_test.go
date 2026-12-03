@@ -295,6 +295,7 @@ func TestParseFailsClosed(t *testing.T) {
 		"pool hash mismatch": func(m *Manifest) { m.PoolSHA256 = strings.Repeat("0", 64) },
 		"unresolved root":    func(m *Manifest) { m.Snapshots[0].Roots = []string{isrgRootYR} },
 		"no roots":           func(m *Manifest) { m.Snapshots[0].Roots = nil },
+		"no snapshots":       func(m *Manifest) { m.Snapshots = nil },
 		"duplicate id":       func(m *Manifest) { m.Snapshots = append(m.Snapshots, m.Snapshots[0]) },
 		"empty id":           func(m *Manifest) { m.Snapshots[0].ID = "" },
 		"distrust non-root": func(m *Manifest) {

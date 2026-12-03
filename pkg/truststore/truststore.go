@@ -118,7 +118,9 @@ func Load() (*Catalog, error) {
 // Parse reads a manifest and a gzip-compressed pool of concatenated DER
 // certificates. It fails closed: a fingerprint the pool cannot resolve, a
 // pool certificate whose hash does not match, or a pool hash that differs
-// from the manifest is an error, not a store with a root missing.
+// from the manifest is an error, not a store with a root missing. So is a
+// manifest with no snapshots, which would leave nothing to check a chain
+// against.
 func Parse(manifestJSON, poolGzip []byte) (*Catalog, error) {
 	var m Manifest
 	dec := json.NewDecoder(bytes.NewReader(manifestJSON))
@@ -128,6 +130,9 @@ func Parse(manifestJSON, poolGzip []byte) (*Catalog, error) {
 	}
 	if m.Format != FormatVersion {
 		return nil, fmt.Errorf("trust store manifest: format %d, want %d", m.Format, FormatVersion)
+	}
+	if len(m.Snapshots) == 0 {
+		return nil, errors.New("trust store manifest: no snapshots")
 	}
 
 	der, err := gunzip(poolGzip)
