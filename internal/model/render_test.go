@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"charm.land/lipgloss/v2"
+	"github.com/dyokto/y509/internal/textwidth"
 )
 
 // sized returns a model with a viewport, since every renderer divides by the
@@ -193,6 +194,35 @@ func TestHandleYankCommandWithNoCertificatesIsANoOp(t *testing.T) {
 		t.Error("returned a clipboard command with nothing selected")
 	}
 	if got.viewMode == ViewPopup {
+		t.Error("opened a popup with nothing loaded")
+	}
+}
+
+func TestHandlePathsCommandOpensAnAlert(t *testing.T) {
+	m := sized(t, 2, 100, 30)
+
+	got := m.handlePathsCommand()
+
+	if got.viewMode != ViewPopup {
+		t.Errorf("viewMode = %v, want ViewPopup", got.viewMode)
+	}
+	for _, want := range []string{"Trust store paths", "curl-2026-12-03", "chrome-45"} {
+		if !strings.Contains(got.popupMessage, want) {
+			t.Errorf("popup lacks %q:\n%s", want, got.popupMessage)
+		}
+	}
+	for _, line := range strings.Split(got.popupMessage, "\n") {
+		if textwidth.Width(line) > pathsLineWidth {
+			t.Errorf("line wider than the popup: %q", line)
+		}
+	}
+}
+
+func TestHandlePathsCommandWithNoCertificatesIsANoOp(t *testing.T) {
+	m := *NewModel(nil, loadTestConfig(t))
+	m.SetDimensions(100, 30)
+
+	if got := m.handlePathsCommand(); got.viewMode == ViewPopup {
 		t.Error("opened a popup with nothing loaded")
 	}
 }
