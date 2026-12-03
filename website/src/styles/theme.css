@@ -1,0 +1,114 @@
+/*
+ * dyokto docs theme. Colors from BRAND.md in dyokto/.github: ink #121214,
+ * paper #F4F1EA, light ink #ECE7DF, stamp #FF5B14. The stamp is the only accent;
+ * on paper it is darkened for text so links keep 4.5:1.
+ * Shared by every dyokto project site. Project-specific CSS goes in the file
+ * named by `css` in site.config.mjs, not here.
+ */
+
+:root {
+  --sl-font: 'Schibsted Grotesk Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sl-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sl-text-h1: 2.25rem;
+  --sl-line-height: 1.65;
+
+  /* Dark: ink. */
+  --sl-color-accent-low: #3a1a0c;
+  --sl-color-accent: #ff6a2b;
+  --sl-color-accent-high: #ffc7ad;
+  --sl-color-white: #ece7df;
+  --sl-color-gray-1: #ddd7cd;
+  --sl-color-gray-2: #bdb7ad;
+  --sl-color-gray-3: #9a9489;
+  --sl-color-gray-4: #6f6a62;
+  --sl-color-gray-5: #34322f;
+  --sl-color-gray-6: #1c1b1d;
+  --sl-color-black: #121214;
+
+  --dy-stamp: #ff5b14;
+  --dy-stamp-ink: #ff8a57;
+  --dy-rule: #2a2927;
+  --dy-panel: #1a1a1c;
+}
+
+:root[data-theme='light'] {
+  /* Light: paper. */
+  --sl-color-accent-low: #fbe0d2;
+  --sl-color-accent: #b23c00;
+  --sl-color-accent-high: #7a2900;
+  --sl-color-white: #121214;
+  --sl-color-gray-1: #24231f;
+  --sl-color-gray-2: #3d3b36;
+  --sl-color-gray-3: #57534b;
+  --sl-color-gray-4: #857f73;
+  --sl-color-gray-5: #d8d2c4;
+  --sl-color-gray-6: #ebe6db;
+  --sl-color-gray-7: #f0ece3;
+  --sl-color-black: #f4f1ea;
+
+  --dy-stamp: #ff5b14;
+  --dy-stamp-ink: #b23c00;
+  --dy-rule: #ddd7ca;
+  --dy-panel: #ebe6db;
+}
+
+.sl-markdown-content :is(h1, h2, h3, h4) {
+  letter-spacing: -0.012em;
+}
+h1#_top {
+  letter-spacing: -0.02em;
+}
+.sl-markdown-content table {
+  font-size: var(--sl-text-sm);
+}
+.sl-markdown-content code {
+  font-size: 0.875em;
+}
+:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}
+.site-title {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Tabs built by public/site.js from <!-- tabs --> blocks. Without JavaScript the
+   labels stay as plain headings over each option. */
+.dy-tab-label {
+  margin-top: 1rem;
+  font-weight: 600;
+  color: var(--sl-color-white);
+}
+.dy-tabs-ready {
+  margin-top: 1rem;
+}
+.dy-tablist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--sl-color-gray-5);
+}
+.sl-markdown-content .dy-tablist button {
+  margin: 0;
+  padding: 0.45rem 0.85rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--sl-color-gray-3);
+  font: inherit;
+  font-size: var(--sl-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.sl-markdown-content .dy-tablist button[aria-selected='true'] {
+  color: var(--sl-color-white);
+  border-bottom-color: var(--dy-stamp);
+}
+.sl-markdown-content .dy-tablist button:hover {
+  color: var(--sl-color-white);
+}
+.dy-tab-panel > :first-child {
+  margin-top: 0.75rem;
+}

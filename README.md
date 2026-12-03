@@ -12,6 +12,8 @@ Built on the [Charm](https://charm.sh) v2 stack: [Bubble Tea](https://charm.land
 
 <img src="demo.gif?v=2" alt="y509 Demo">
 
+Docs: <https://dyokto.github.io/y509/docs/>. The [quick start](docs/quickstart.md) runs `y509 validate` on a chain with a missing intermediate, one sent in the wrong order, and a correct one, offline.
+
 ## Install
 
 ```bash

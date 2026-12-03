@@ -1,0 +1,178 @@
+---
+import { Icon } from '@astrojs/starlight/components';
+import site from '../../site.config.mjs';
+import mark from '../assets/mark-light.png';
+import markDark from '../assets/mark-dark.png';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const url = (p: string) => `${base}${p}`;
+const repo = `${site.owner}/${site.name}`;
+---
+
+{
+  site.status && (
+    <div class="status" role="note">
+      <p>
+        <strong>{site.status.label}</strong> {site.status.text}
+      </p>
+    </div>
+  )
+}
+
+<section class="hero not-content" aria-labelledby="_top">
+  <div class="pitch">
+    <p class="name">{site.name}</p>
+    <h1 id="_top">{site.tagline.map((l: string) => <span>{l}</span>)}</h1>
+    <p class="sub">{site.pitch ?? site.description}</p>
+    {site.facts && (
+      <ul class="facts">
+        {site.facts.map((f: string) => <li>{f}</li>)}
+      </ul>
+    )}
+    <div class="actions">
+      <a class="btn primary" href="#quick-start">Quick start</a>
+      <a class="btn secondary" href={url('/' + (site.primaryDoc?.slug ?? 'quickstart') + '/')}>{site.primaryDoc?.label ?? 'Read the docs'}</a>
+      <a class="gh" href={`https://github.com/${repo}`}>
+        <Icon name="github" size="1.15em" />
+        <span>{repo}</span>
+      </a>
+    </div>
+  </div>
+  <div class="art" aria-hidden="true">
+    <img class="only-light" src={mark.src} width="240" height="240" alt="" />
+    <img class="only-dark" src={markDark.src} width="240" height="240" alt="" />
+  </div>
+</section>
+
+<style>
+  .status {
+    margin: -0.5rem 0 2.5rem;
+    padding: 0.7rem 1rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-inline-start: 4px solid var(--dy-stamp);
+    border-radius: 4px;
+    background: var(--dy-panel);
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-sm);
+  }
+  .status p {
+    margin: 0;
+  }
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: center;
+    padding-bottom: 1rem;
+  }
+  .name {
+    margin: 0 0 0.75rem;
+    font-family: var(--sl-font-mono);
+    font-size: var(--sl-text-sm);
+    color: var(--dy-stamp-ink);
+    letter-spacing: 0.02em;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(1.9rem, 1.2rem + 1.9vw, 2.7rem);
+    line-height: 1.08;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--sl-color-white);
+  }
+  h1 span {
+    display: block;
+  }
+  .sub {
+    margin: 1.25rem 0 0;
+    max-width: 40rem;
+    font-size: var(--sl-text-lg);
+    line-height: 1.6;
+    color: var(--sl-color-gray-2);
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    list-style: none;
+    margin: 1.25rem 0 0;
+    padding: 0;
+  }
+  .facts li {
+    margin: 0;
+    padding: 0.1rem 0.55rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 2px;
+    font-family: var(--sl-font-mono);
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-2);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    margin-top: 2rem;
+  }
+  .btn {
+    display: inline-block;
+    padding: 0.7rem 1.15rem;
+    border-radius: 3px;
+    font-weight: 600;
+    text-decoration: none;
+    line-height: 1.2;
+    border: 1.5px solid var(--sl-color-white);
+  }
+  .btn.primary {
+    background: var(--sl-color-white);
+    color: var(--sl-color-black);
+  }
+  .btn.primary:hover {
+    background: var(--dy-stamp);
+    border-color: var(--dy-stamp);
+    color: #fff;
+  }
+  .btn.secondary {
+    color: var(--sl-color-white);
+  }
+  .btn.secondary:hover {
+    background: var(--dy-panel);
+  }
+  .gh {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--sl-color-gray-2);
+    text-decoration: none;
+    font-size: var(--sl-text-sm);
+    padding: 0.4rem 0.2rem;
+  }
+  .gh:hover span {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .art img {
+    width: clamp(8rem, 18vw, 15rem);
+    height: auto;
+  }
+  .only-dark {
+    display: block;
+  }
+  .only-light {
+    display: none;
+  }
+  :global([data-theme='light']) .only-dark {
+    display: none;
+  }
+  :global([data-theme='light']) .only-light {
+    display: block;
+  }
+  @media (max-width: 50rem) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .art {
+      display: none;
+    }
+  }
+</style>
