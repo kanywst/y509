@@ -177,6 +177,21 @@ func TestPathsRealISRGIntermediatesFlag(t *testing.T) {
 	if _, err := runRoot(t, "paths", path, "--store", "curl", "--at", "2026-12-01", "--intermediates", extra); err == nil {
 		t.Error("an extra intermediate is still not one the server sent")
 	}
+	// A bundle with one unreadable block says so, and still runs.
+	corrupt := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: []byte{0x30, 0x03, 0x02, 0x01, 0x00}})
+	extraData, err := os.ReadFile(extra)
+	if err != nil {
+		t.Fatal(err)
+	}
+	partial := write(t, "partial.pem", append(extraData, corrupt...))
+	out, _ := runRoot(t, "paths", path, "--store", "curl", "--at", "2026-12-01", "--intermediates", partial)
+	if !strings.Contains(out, "1 skipped as unreadable") {
+		t.Errorf("no notice for the skipped block:\n%s", out)
+	}
+	out, _ = runRoot(t, "paths", path, "--store", "curl", "--at", "2026-12-01", "--intermediates", extra)
+	if strings.Contains(out, "skipped") {
+		t.Errorf("notice for a clean bundle:\n%s", out)
+	}
 	bad := write(t, "bad.csv", []byte("no,pem,here\n1,2,3\n"))
 	if _, err := runRoot(t, "paths", path, "--intermediates", bad); err == nil || !strings.Contains(err.Error(), "intermediates") {
 		t.Errorf("bad --intermediates: %v", err)

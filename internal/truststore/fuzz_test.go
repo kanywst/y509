@@ -21,9 +21,12 @@ func FuzzReadIntermediates(f *testing.F) {
 	f.Add([]byte(`"a","b` + "\n"))
 	f.Add([]byte{})
 	f.Fuzz(func(t *testing.T, data []byte) {
-		certs, err := ReadIntermediates(data)
+		certs, skipped, err := ReadIntermediates(data)
 		if err != nil && len(certs) != 0 {
 			t.Fatal("certificates returned with an error")
+		}
+		if skipped < 0 {
+			t.Fatal("negative skip count")
 		}
 		for _, cert := range certs {
 			if !cert.IsCA {

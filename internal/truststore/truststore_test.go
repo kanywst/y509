@@ -3,12 +3,17 @@ package truststore
 import (
 	"bytes"
 	"compress/gzip"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
 	"crypto/sha256"
 	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/hex"
 	"encoding/json"
 	"encoding/pem"
 	"errors"
+	"math/big"
 	"strings"
 	"testing"
 	"time"
@@ -342,9 +347,33 @@ func TestReadIntermediatesPEM(t *testing.T) {
 	_ = pem.Encode(&buf, &pem.Block{Type: "CERTIFICATE", Bytes: c.Intermediates()[0].Raw})
 	_ = pem.Encode(&buf, &pem.Block{Type: "PRIVATE KEY", Bytes: []byte{1}})
 	_ = pem.Encode(&buf, &pem.Block{Type: "CERTIFICATE", Bytes: []byte{0x30, 0x00}})
-	got, err := ReadIntermediates(buf.Bytes())
+	// A leaf parses but is not a CA, so it is skipped and counted too.
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmpl := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "leaf"},
+		NotBefore: time.Now(), NotAfter: time.Now().Add(time.Hour)}
+	leafDER, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = pem.Encode(&buf, &pem.Block{Type: "CERTIFICATE", Bytes: leafDER})
+	got, skipped, err := ReadIntermediates(buf.Bytes())
 	if err != nil || len(got) != 3 {
 		t.Fatalf("ReadIntermediates = %d, %v; want 3", len(got), err)
+	}
+	// The garbage block and the leaf are counted; the duplicate and the key
+	// are not certificates that went unused.
+	if skipped != 2 {
+		t.Errorf("skipped = %d, want 2 (the unparsable block and the leaf)", skipped)
+	}
+
+	// A clean bundle skips nothing.
+	var clean bytes.Buffer
+	_ = pem.Encode(&clean, &pem.Block{Type: "CERTIFICATE", Bytes: c.Intermediates()[0].Raw})
+	if _, skipped, err := ReadIntermediates(clean.Bytes()); err != nil || skipped != 0 {
+		t.Errorf("clean bundle: skipped %d, err %v", skipped, err)
 	}
 }
 
@@ -355,14 +384,17 @@ func TestReadIntermediatesCCADB(t *testing.T) {
 	csvData := `"CA Owner","Certificate Name","SHA-256 Fingerprint","PEM Info",` + "\n" +
 		`"ISRG","x","` + Fingerprint(inter) + `","'` + pemText + `'",` + "\n" +
 		`"ISRG","short row"` + "\n"
-	got, err := ReadIntermediates([]byte(csvData))
+	got, skipped, err := ReadIntermediates([]byte(csvData))
 	if err != nil || len(got) != 1 || !got[0].Equal(inter) {
 		t.Fatalf("ReadIntermediates(CCADB) = %v, %v", got, err)
+	}
+	if skipped != 1 {
+		t.Errorf("skipped = %d, want 1 (the short row)", skipped)
 	}
 
 	// The other report's column name.
 	csvData = `"SHA-256 Fingerprint","X.509 Certificate (PEM)"` + "\n" + `"x","` + pemText + `"` + "\n"
-	if got, err := ReadIntermediates([]byte(csvData)); err != nil || len(got) != 1 {
+	if got, _, err := ReadIntermediates([]byte(csvData)); err != nil || len(got) != 1 {
 		t.Fatalf("ReadIntermediates(AllCertificatePEMs) = %v, %v", got, err)
 	}
 
@@ -371,7 +403,7 @@ func TestReadIntermediatesCCADB(t *testing.T) {
 		"empty":         "",
 		"no certs":      `"PEM Info"` + "\n" + `"nothing here"` + "\n",
 	} {
-		if _, err := ReadIntermediates([]byte(data)); err == nil {
+		if _, _, err := ReadIntermediates([]byte(data)); err == nil {
 			t.Errorf("%s: no error", name)
 		} else if name == "no certs" && !errors.Is(err, ErrNoCertificates) {
 			t.Errorf("%s: %v, want ErrNoCertificates", name, err)

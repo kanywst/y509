@@ -23,17 +23,18 @@ var ccadbPEMColumns = []string{"PEM Info", "X.509 Certificate (PEM)"}
 // Only CA certificates are kept (RFC 5280 section 4.2.1.9: a certificate that
 // is not a CA cannot issue one). A block or row that does not parse is
 // skipped, since one bad row in a five-megabyte report should not cost the
-// rest; ErrNoCertificates is returned if nothing usable is left. The input is
-// untrusted and is fuzzed.
-func ReadIntermediates(data []byte) ([]*x509.Certificate, error) {
+// rest; skipped counts those and the certificates that are not CAs, so the
+// caller can say the input was not all used. ErrNoCertificates is returned if
+// nothing usable is left. The input is untrusted and is fuzzed.
+func ReadIntermediates(data []byte) (certs []*x509.Certificate, skipped int, err error) {
 	trimmed := bytes.TrimSpace(data)
 	var pems [][]byte
-	if bytes.HasPrefix(trimmed, []byte("-----BEGIN")) {
+	csvRows := !bytes.HasPrefix(trimmed, []byte("-----BEGIN"))
+	if !csvRows {
 		pems = [][]byte{trimmed}
 	} else {
-		var err error
-		if pems, err = ccadbPEMs(trimmed); err != nil {
-			return nil, err
+		if pems, skipped, err = ccadbPEMs(trimmed); err != nil {
+			return nil, 0, err
 		}
 	}
 
@@ -41,6 +42,7 @@ func ReadIntermediates(data []byte) ([]*x509.Certificate, error) {
 	seen := map[string]bool{}
 	for _, chunk := range pems {
 		rest := chunk
+		found := false
 		for {
 			var block *pem.Block
 			block, rest = pem.Decode(rest)
@@ -50,8 +52,10 @@ func ReadIntermediates(data []byte) ([]*x509.Certificate, error) {
 			if block.Type != "CERTIFICATE" {
 				continue
 			}
+			found = true
 			cert, err := x509.ParseCertificate(block.Bytes)
 			if err != nil || !cert.IsCA {
+				skipped++
 				continue
 			}
 			fp := Fingerprint(cert)
@@ -61,22 +65,27 @@ func ReadIntermediates(data []byte) ([]*x509.Certificate, error) {
 			seen[fp] = true
 			out = append(out, cert)
 		}
+		// A report row whose PEM column holds no certificate at all.
+		if csvRows && !found {
+			skipped++
+		}
 	}
 	if len(out) == 0 {
-		return nil, ErrNoCertificates
+		return nil, skipped, ErrNoCertificates
 	}
-	return out, nil
+	return out, skipped, nil
 }
 
-// ccadbPEMs returns the PEM column of every row of a CCADB CSV report.
-func ccadbPEMs(data []byte) ([][]byte, error) {
+// ccadbPEMs returns the PEM column of every row of a CCADB CSV report, and
+// how many rows were malformed or had no PEM column.
+func ccadbPEMs(data []byte) ([][]byte, int, error) {
 	r := csv.NewReader(bytes.NewReader(data))
 	// CCADB rows carry a trailing comma, so the field count varies by report.
 	r.FieldsPerRecord = -1
 	r.LazyQuotes = true
 	header, err := r.Read()
 	if err != nil {
-		return nil, fmt.Errorf("not a PEM bundle or a CCADB CSV report: %w", err)
+		return nil, 0, fmt.Errorf("not a PEM bundle or a CCADB CSV report: %w", err)
 	}
 	col := -1
 	for i, name := range header {
@@ -87,10 +96,11 @@ func ccadbPEMs(data []byte) ([][]byte, error) {
 		}
 	}
 	if col < 0 {
-		return nil, fmt.Errorf("not a PEM bundle or a CCADB CSV report: no %q column", ccadbPEMColumns[0])
+		return nil, 0, fmt.Errorf("not a PEM bundle or a CCADB CSV report: no %q column", ccadbPEMColumns[0])
 	}
 
 	var out [][]byte
+	skipped := 0
 	for {
 		row, err := r.Read()
 		if errors.Is(err, io.EOF) {
@@ -100,14 +110,17 @@ func ccadbPEMs(data []byte) ([][]byte, error) {
 			var perr *csv.ParseError
 			if errors.As(err, &perr) {
 				// A malformed row; the reader resumes at the next line.
+				skipped++
 				continue
 			}
-			return nil, err
+			return nil, 0, err
 		}
-		if col < len(row) {
-			// CCADB sometimes wraps the PEM in single quotes.
-			out = append(out, []byte(strings.Trim(row[col], "' ")))
+		if col >= len(row) {
+			skipped++
+			continue
 		}
+		// CCADB sometimes wraps the PEM in single quotes.
+		out = append(out, []byte(strings.Trim(row[col], "' ")))
 	}
-	return out, nil
+	return out, skipped, nil
 }
