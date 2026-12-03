@@ -107,6 +107,14 @@ func formatPathsSummary(r *certificate.PathsReport, dnsName string, unparsed int
 	for _, res := range r.Results {
 		mark, what := "✅", res.Verdict.String()
 		switch res.Verdict {
+		case certificate.PathValidates:
+			// A pass with findings is fragile (a served CA outside its
+			// validity, a distrust date read from notBefore), and the
+			// popup has to say so as the command does.
+			if len(res.Findings) > 0 {
+				mark = "⚠️ "
+				what += ", " + res.Findings[0].Reason.String()
+			}
 		case certificate.PathNeedsIntermediate:
 			mark = "⚠️ "
 		case certificate.PathFails:

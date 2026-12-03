@@ -329,6 +329,24 @@ func TestHandlePathsCommandNotesUnreadableBlocks(t *testing.T) {
 	}
 }
 
+// TestPathsSummaryMarksAFragilePass: a store that validates with a finding is
+// not a plain ✅.
+func TestPathsSummaryMarksAFragilePass(t *testing.T) {
+	leaf, _, _ := testChain(t)
+	r := &certificate.PathsReport{Leaf: leaf.Certificate, Results: []certificate.StoreResult{
+		{Store: certificate.PathStore{ID: "fragile"}, Verdict: certificate.PathValidates,
+			Findings: []certificate.PathFinding{{Reason: certificate.ReasonDistrustDateApprox}}},
+		{Store: certificate.PathStore{ID: "clean"}, Verdict: certificate.PathValidates},
+	}}
+	got := formatPathsSummary(r, "", 0)
+	if !strings.Contains(got, "⚠️  fragile") || !strings.Contains(got, "validates, distrust date") {
+		t.Errorf("fragile pass not marked:\n%s", got)
+	}
+	if !strings.Contains(got, "✅ clean") {
+		t.Errorf("clean pass lost its ✅:\n%s", got)
+	}
+}
+
 func TestHandlePathsCommandWithNoCertificatesIsANoOp(t *testing.T) {
 	m := *NewModel(nil, loadTestConfig(t))
 	m.SetDimensions(100, 30)
