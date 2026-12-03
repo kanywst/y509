@@ -163,9 +163,13 @@ func TestPathsHostFlagChecksTheName(t *testing.T) {
 	if !strings.Contains(out, "Host:     other.test") {
 		t.Errorf("output does not name the host checked:\n%s", out)
 	}
+}
 
-	// Without --host a file is not checked against any name, and says so.
-	out, _ = runRoot(t, "paths", path, "--store", "curl")
+// TestPathsWithoutHostSaysTheNameIsNotChecked: a file with no --host is not
+// checked against any name, and a pass must not read as one for some host.
+func TestPathsWithoutHostSaysTheNameIsNotChecked(t *testing.T) {
+	path := write(t, "chain.pem", newTestChain(t, "example.test").ChainPEM)
+	out, _ := runRoot(t, "paths", path, "--store", "curl")
 	if !strings.Contains(out, "Host:     not checked") {
 		t.Errorf("output does not say the name was not checked:\n%s", out)
 	}
