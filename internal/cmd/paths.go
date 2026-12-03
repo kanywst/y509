@@ -42,7 +42,11 @@ issuer sets; Chrome uses the earliest SCT timestamp. A pass under such a root
 is reported with a "distrust date from notBefore" finding.
 
 The exit status is 0 when every selected store validates the chain as sent
-and every certificate in the input could be read.
+and every certificate in the input could be read. Findings on a store that
+validates (a served CA outside its validity, a distrust date read from
+notBefore, a lifetime over the BR limit) are printed but do not change it;
+gate on them with --json. The leaf is checked against a hostname only for a
+live target or with --host; the Host line says which.
 
   y509 paths example.com:443
   y509 paths chain.pem --store curl,debian-12
@@ -96,7 +100,7 @@ and every certificate in the input could be read.
 			if err := enc.Encode(out); err != nil {
 				return fmt.Errorf("failed to write JSON: %w", err)
 			}
-		} else if err := writePathsText(cmd.OutOrStdout(), report, source.Unparsed); err != nil {
+		} else if err := writePathsText(cmd.OutOrStdout(), report, opts.DNSName, source.Unparsed); err != nil {
 			return err
 		}
 
@@ -220,9 +224,10 @@ func writeStoreList(w io.Writer, catalog *truststore.Catalog) error {
 	return err
 }
 
-// writePathsText renders the report. It is built in memory and written once,
+// writePathsText renders the report. dnsName is the name the leaf was checked
+// against, empty when none was. It is built in memory and written once,
 // so a failed write is one error to return rather than one per line.
-func writePathsText(w io.Writer, r *certificate.PathsReport, unparsed []certificate.ParseFailure) error {
+func writePathsText(w io.Writer, r *certificate.PathsReport, dnsName string, unparsed []certificate.ParseFailure) error {
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "Leaf:     %s (issued by %s)\n", certificate.NameOf(r.Leaf.Subject), certificate.NameOf(r.Leaf.Issuer))
 	sent := make([]string, 0, len(r.Sent))
@@ -235,6 +240,13 @@ func writePathsText(w io.Writer, r *certificate.PathsReport, unparsed []certific
 	if notice := describeUnparsed(unparsed); notice != "" {
 		fmt.Fprintf(&sb, "Unread:   %s\n", notice)
 	}
+	// Say whether the name was part of the question, so a pass on a file
+	// does not read as a pass for some host.
+	host := dnsName
+	if host == "" {
+		host = "not checked (pass --host to check one)"
+	}
+	fmt.Fprintf(&sb, "Host:     %s\n", host)
 	fmt.Fprintf(&sb, "Time:     %s\n", r.Time.UTC().Format(time.RFC3339))
 	fmt.Fprintln(&sb, "Verifier: Go crypto/x509 with each store's roots, not the client's own verifier")
 	for _, f := range r.LeafFindings {

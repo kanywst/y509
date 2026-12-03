@@ -160,6 +160,15 @@ func TestPathsHostFlagChecksTheName(t *testing.T) {
 	if err == nil || !strings.Contains(out, "hostname mismatch") {
 		t.Errorf("err %v, output:\n%s\nwant hostname mismatch", err, out)
 	}
+	if !strings.Contains(out, "Host:     other.test") {
+		t.Errorf("output does not name the host checked:\n%s", out)
+	}
+
+	// Without --host a file is not checked against any name, and says so.
+	out, _ = runRoot(t, "paths", path, "--store", "curl")
+	if !strings.Contains(out, "Host:     not checked") {
+		t.Errorf("output does not say the name was not checked:\n%s", out)
+	}
 }
 
 func TestPathsSelfSignedTestChainNamesItsRoot(t *testing.T) {
