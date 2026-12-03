@@ -174,8 +174,10 @@ func pathsOptionsFromFlags(cmd *cobra.Command, catalog *truststore.Catalog) (cer
 		// On stderr, so --json output still parses. Skipping fails closed,
 		// but a path that needed one of these would fail with no clue why.
 		if skipped > 0 {
-			fmt.Fprintf(cmd.ErrOrStderr(), "Note: --intermediates %s: %d skipped as unreadable, not a CA certificate, or a malformed row\n",
-				extra, skipped)
+			if _, err := fmt.Fprintf(cmd.ErrOrStderr(), "Note: --intermediates %s: %d skipped as unreadable, not a CA certificate, or a malformed row\n",
+				extra, skipped); err != nil {
+				return opts, err
+			}
 		}
 		opts.Intermediates = append(opts.Intermediates, certs...)
 	}
