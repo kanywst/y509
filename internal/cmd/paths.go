@@ -37,6 +37,10 @@ fetch or preload it, curl, Go, Java and Python do not.
 Paths are built with Go's crypto/x509, so a result means "a standards path
 builder with this store's roots", not the client's own verifier.
 
+A store's distrust-after date is compared with the leaf's notBefore, which the
+issuer sets; Chrome uses the earliest SCT timestamp. A pass under such a root
+is reported with a "distrust date from notBefore" finding.
+
 The exit status is 0 when every selected store validates the chain as sent
 and every certificate in the input could be read.
 

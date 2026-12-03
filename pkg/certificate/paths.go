@@ -96,6 +96,13 @@ const (
 	// validity period. A path builder routes around it; a client that only
 	// follows the order sent does not.
 	ReasonServedInvalid
+	// ReasonDistrustDateApprox means a path that passes ends at a root this
+	// store trusts only for leaves issued before a cut-off, and the leaf
+	// passed because its notBefore is earlier. notBefore is chosen by the
+	// issuer; Chrome judges the cut-off by the earliest SCT timestamp, so a
+	// backdated leaf passes here and fails there. It makes a pass fragile,
+	// it does not fail one.
+	ReasonDistrustDateApprox
 	// ReasonOther is a verification error none of the above covers.
 	ReasonOther
 )
@@ -127,6 +134,8 @@ func (r PathReason) String() string {
 		return "lifetime exceeds BR limit"
 	case ReasonServedInvalid:
 		return "served invalid CA"
+	case ReasonDistrustDateApprox:
+		return "distrust date from notBefore"
 	default:
 		return "other"
 	}
@@ -167,7 +176,8 @@ type PathStore struct {
 	NotServerAuth []*x509.Certificate
 	// DistrustAfter maps a root's lowercase hex SHA-256 to the time after
 	// which leaves under it are not trusted. The leaf's notBefore stands in
-	// for the issuance time.
+	// for the issuance time, so a pass under such a root carries a
+	// ReasonDistrustDateApprox finding.
 	DistrustAfter map[string]time.Time
 }
 
@@ -360,6 +370,7 @@ func (a *pathAnalysis) analyzeStore(store PathStore) StoreResult {
 			res.Findings = append(res.Findings, a.missingIntermediate(res.Paths[0]))
 		}
 		res.Findings = append(res.Findings, a.servedInvalid()...)
+		res.Findings = append(res.Findings, a.distrustApprox(store, res.Paths)...)
 		return res
 	}
 	if len(distrusted) > 0 {
@@ -412,6 +423,27 @@ func (a *pathAnalysis) missingIntermediate(p CertPath) PathFinding {
 			strings.Join(names, " or ")),
 		FetchURLs: slices.Compact(urls),
 	}
+}
+
+// distrustApprox flags each passing path that ends at a root with a
+// distrust-after date. The leaf passed on its notBefore, which stands in for
+// the issuance time but is the issuer's to set.
+func (a *pathAnalysis) distrustApprox(store PathStore, paths []CertPath) []PathFinding {
+	var out []PathFinding
+	for _, p := range paths {
+		root := p.Certs[len(p.Certs)-1]
+		cutoff, ok := store.DistrustAfter[sha256Hex(root)]
+		if !ok {
+			continue
+		}
+		out = append(out, PathFinding{
+			Reason:  ReasonDistrustDateApprox,
+			Subject: commonName(root),
+			Detail: fmt.Sprintf("this store trusts %s only for certificates issued before %s; the leaf passes on its notBefore, %s, which its issuer sets. Chrome uses the earliest SCT timestamp instead, so a backdated leaf passes here and not there",
+				commonName(root), cutoff.UTC().Format("2006-01-02"), a.leaf.NotBefore.UTC().Format("2006-01-02")),
+		})
+	}
+	return dedupeFindings(out)
 }
 
 // servedInvalid flags CA certificates the server sent that are outside their

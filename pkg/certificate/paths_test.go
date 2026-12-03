@@ -372,7 +372,29 @@ func TestPathsRootDistrustedAfter(t *testing.T) {
 	}
 	r := analyze(t, []*x509.Certificate{g.leaf.cert, g.inter.cert}, opts)
 	wantVerdict(t, result(t, r, "distrusting"), PathFails, ReasonRootDistrusted)
-	wantVerdict(t, result(t, r, "still-trusting"), PathValidates)
+	wantVerdict(t, result(t, r, "still-trusting"), PathValidates, ReasonDistrustDateApprox)
+}
+
+// TestPathsBackdatedLeafUnderDistrustedRoot pins what a backdated notBefore
+// does: the leaf passes, because notBefore is all there is to go on, and the
+// pass says it rests on a date the issuer chose.
+func TestPathsBackdatedLeafUnderDistrustedRoot(t *testing.T) {
+	g := newGenY(t)
+	cutoff := pathsNow.AddDate(0, -1, 0)
+	backdated := pathsMint(t, pathsCertOpts{
+		cn: "backdated.test", dns: []string{"backdated.test"}, eku: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+		notBefore: cutoff.AddDate(0, 0, -1), notAfter: pathsNow.AddDate(0, 0, 30),
+	}, g.inter)
+	opts := g.opts()
+	opts.Stores = []PathStore{
+		{ID: "distrusting", Roots: []*x509.Certificate{g.newRoot.cert},
+			DistrustAfter: map[string]time.Time{sha256Hex(g.newRoot.cert): cutoff}},
+		{ID: "plain", Roots: []*x509.Certificate{g.newRoot.cert}},
+	}
+	r := analyze(t, []*x509.Certificate{backdated.cert, g.inter.cert}, opts)
+	wantVerdict(t, result(t, r, "distrusting"), PathValidates, ReasonDistrustDateApprox)
+	// A root with no cut-off has nothing to approximate.
+	wantVerdict(t, result(t, r, "plain"), PathValidates)
 }
 
 func TestPathsLifetimeBeyondBaselineRequirements(t *testing.T) {

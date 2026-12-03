@@ -174,6 +174,7 @@ Sources, versions and hashes of every snapshot are in [`PROVENANCE.md`](internal
 - Paths are built by Go's `crypto/x509`, not the client's own verifier.
 - Revocation, NSS distrust-after dates and OpenJDK distrust policies are not checked. Chrome constraints are those of the newest Chrome.
 - Trust bits other than serverAuth are known only for Debian.
+- A distrust-after date is compared with the leaf's `notBefore`, which the issuer sets. Chrome uses the earliest SCT timestamp, so a backdated leaf can pass here and fail in Chrome; such a pass carries a `distrust date from notBefore` finding.
 
 ### Machine-readable output
 
