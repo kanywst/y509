@@ -73,16 +73,17 @@ A `go install` build prints the module version with a `v` in front.
 
 ## Get the example chain
 
-The certificates are in [testdata/quickstart/](../testdata/quickstart/): a root, an intermediate and a leaf for `www.example.test`, made by [`scripts/gen_quickstart_certs.go`](../scripts/gen_quickstart_certs.go). The root is not in your system trust store, so every command passes it with `--roots`.
+[`scripts/gen_quickstart_certs.go`](../scripts/gen_quickstart_certs.go) makes a root, an intermediate and a leaf for `www.example.test` in `testdata/quickstart/`, valid from now: the CAs for a year, the leaf for 90 days. It needs Go. The root is not in your system trust store, so every command passes it with `--roots`.
 
 ```sh
 git clone --depth 1 https://github.com/dyokto/y509
 cd y509
+make quickstart-certs
 ```
 
 ## A chain without its intermediate
 
-[`leaf-only.pem`](../testdata/quickstart/leaf-only.pem) holds the leaf and nothing else, as a server does when it is configured with the certificate file instead of the full chain. A browser fetches the intermediate from the leaf's AIA URL and connects; `curl`, Go and Java do not.
+`leaf-only.pem` holds the leaf and nothing else, as a server does when it is configured with the certificate file instead of the full chain. A browser fetches the intermediate from the leaf's AIA URL and connects; `curl`, Go and Java do not.
 
 <!-- test: exit=1 -->
 ```console
@@ -102,7 +103,7 @@ The exit status is `1`. The last line is on stderr.
 
 ## A chain in the wrong order
 
-[`wrong-order.pem`](../testdata/quickstart/wrong-order.pem) has both certificates, intermediate first. It verifies, so `validate` exits `0`, and still reports how it was served:
+`wrong-order.pem` has both certificates, intermediate first. It verifies, so `validate` exits `0`, and still reports how it was served:
 
 ```console
 $ y509 validate testdata/quickstart/wrong-order.pem --roots testdata/quickstart/root.pem
@@ -126,7 +127,7 @@ false
 
 ## The fixed chain
 
-[`chain.pem`](../testdata/quickstart/chain.pem) sends the leaf, then the intermediate:
+`chain.pem` sends the leaf, then the intermediate:
 
 ```console
 $ y509 validate testdata/quickstart/chain.pem --roots testdata/quickstart/root.pem

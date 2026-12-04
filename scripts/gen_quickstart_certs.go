@@ -7,10 +7,10 @@
 //	testdata/quickstart/wrong-order.pem   the intermediate first, then the leaf
 //	testdata/quickstart/chain.pem         the leaf, then the intermediate
 //
-// Unlike the demo chain, these are committed: the quick start is run in CI and
-// its output must not change from one run to the next. The certificates are
-// valid from 2026-01-01 to 2126-01-01 so they do not expire under the page.
-// Regenerate with `make quickstart-certs`, then re-run the quick start test.
+// Like the demo chain, they are generated per run and not committed, so they
+// carry ordinary lifetimes: the CAs for a year, the leaf for 90 days, all from
+// an hour ago. The quick start output holds names and URLs, not serials or
+// dates, so it is the same on every run. `make quickstart-certs` writes them.
 package main
 
 import (
@@ -40,8 +40,10 @@ func run() error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	notBefore := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	notAfter := time.Date(2126, 1, 1, 0, 0, 0, 0, time.UTC)
+	now := time.Now().UTC().Truncate(time.Second)
+	notBefore := now.Add(-time.Hour)
+	notAfter := now.AddDate(1, 0, 0)
+	leafNotAfter := now.AddDate(0, 0, 90)
 
 	rootKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
@@ -98,7 +100,7 @@ func run() error {
 		SerialNumber: big.NewInt(3),
 		Subject:      pkix.Name{CommonName: "www.example.test"},
 		NotBefore:    notBefore,
-		NotAfter:     notAfter,
+		NotAfter:     leafNotAfter,
 		KeyUsage:     x509.KeyUsageDigitalSignature,
 		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
 		DNSNames:     []string{"www.example.test"},

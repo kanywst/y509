@@ -17,8 +17,8 @@ on:
       - "docs/**"
       - "*.md"
       - ".github/workflows/pages.yml"
-      # The quick start runs the binary built from this commit against these.
-      - "testdata/quickstart/**"
+      # The quick start builds the binary and its test chain from this commit.
+      - "scripts/gen_quickstart_certs.go"
       - "cmd/**"
       - "internal/**"
       - "pkg/**"

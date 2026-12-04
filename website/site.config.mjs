@@ -38,7 +38,7 @@ export default {
   ],
   collapsed: ['Project'],
   quickstart: {
-    setup: 'CGO_ENABLED=0 go build -o bin/ ./cmd/y509',
+    setup: 'CGO_ENABLED=0 go build -o bin/ ./cmd/y509 && go run scripts/gen_quickstart_certs.go',
     path: ['bin'],
     // A release prints 1.18.0, a source build v1.18.0 or a pseudo-version;
     // the commit and build time differ per build.

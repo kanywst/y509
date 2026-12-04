@@ -34,9 +34,8 @@ install:
 demo-certs:
 	@go run scripts/gen_demo_certs.go
 
-# Regenerate the chain docs/quickstart.md runs against. Committed, and valid
-# until 2126, so the quick start output stays the same between CI runs. Run
-# `node scripts/quickstart-test.mjs` in website/ afterwards.
+# Generate the chain docs/quickstart.md runs against into testdata/quickstart/
+# (not committed; website/scripts/quickstart-test.mjs runs this first).
 .PHONY: quickstart-certs
 quickstart-certs:
 	@go run scripts/gen_quickstart_certs.go
