@@ -1,55 +1,61 @@
 /*
- * dyokto docs theme. Colors from BRAND.md in dyokto/.github: ink #121214,
- * paper #F4F1EA, light ink #ECE7DF, stamp #FF5B14. The stamp is the only accent;
- * on paper it is darkened for text so links keep 4.5:1.
- * Shared by every dyokto project site. Project-specific CSS goes in the file
- * named by `css` in site.config.mjs, not here.
+ * dyokto docs theme, shared by every project site. Cool neutrals with one
+ * accent, ink blue; green and red are kept for allow and deny. Project colours
+ * and fonts go in the file named by `css` in site.config.mjs, which loads after
+ * this one and can override any variable here.
  */
 
 :root {
   --sl-font: 'Schibsted Grotesk Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --sl-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Commit Mono has the box-drawing glyphs (U+2500-257F) that chain and tree
+     output uses; IBM Plex Mono's webfont subsets do not. */
+  --sl-font-mono: 'Commit Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --sl-text-h1: 2.25rem;
   --sl-line-height: 1.65;
 
-  /* Dark: ink. */
-  --sl-color-accent-low: #3a1a0c;
-  --sl-color-accent: #ff6a2b;
-  --sl-color-accent-high: #ffc7ad;
-  --sl-color-white: #ece7df;
-  --sl-color-gray-1: #ddd7cd;
-  --sl-color-gray-2: #bdb7ad;
-  --sl-color-gray-3: #9a9489;
-  --sl-color-gray-4: #6f6a62;
-  --sl-color-gray-5: #34322f;
-  --sl-color-gray-6: #1c1b1d;
-  --sl-color-black: #121214;
+  /* Dark. */
+  --sl-color-accent-low: #0f2347;
+  --sl-color-accent: #8ab4ff;
+  --sl-color-accent-high: #d6e4ff;
+  --sl-color-white: #e6edf3;
+  --sl-color-gray-1: #d0d7de;
+  --sl-color-gray-2: #b1bac4;
+  --sl-color-gray-3: #8d96a0;
+  --sl-color-gray-4: #6e7681;
+  --sl-color-gray-5: #30363d;
+  --sl-color-gray-6: #161b22;
+  --sl-color-black: #0d1117;
 
-  --dy-stamp: #ff5b14;
-  --dy-stamp-ink: #ff8a57;
-  --dy-rule: #2a2927;
-  --dy-panel: #1a1a1c;
+  --dy-accent: #8ab4ff;
+  --dy-accent-ink: #8ab4ff;
+  --dy-on-accent: #0d1117;
+  --dy-allow: #4ac17e;
+  --dy-deny: #f0716a;
+  --dy-rule: #262c34;
+  --dy-panel: #11161d;
 }
 
 :root[data-theme='light'] {
-  /* Light: paper. */
-  --sl-color-accent-low: #fbe0d2;
-  --sl-color-accent: #b23c00;
-  --sl-color-accent-high: #7a2900;
-  --sl-color-white: #121214;
-  --sl-color-gray-1: #24231f;
-  --sl-color-gray-2: #3d3b36;
-  --sl-color-gray-3: #57534b;
-  --sl-color-gray-4: #857f73;
-  --sl-color-gray-5: #d8d2c4;
-  --sl-color-gray-6: #ebe6db;
-  --sl-color-gray-7: #f0ece3;
-  --sl-color-black: #f4f1ea;
+  --sl-color-accent-low: #e3ebfa;
+  --sl-color-accent: #0b3d91;
+  --sl-color-accent-high: #072a66;
+  --sl-color-white: #161e25;
+  --sl-color-gray-1: #232d36;
+  --sl-color-gray-2: #38444f;
+  --sl-color-gray-3: #52606b;
+  --sl-color-gray-4: #7b8791;
+  --sl-color-gray-5: #cdd4d9;
+  --sl-color-gray-6: #eef1f3;
+  --sl-color-gray-7: #f6f8f9;
+  --sl-color-black: #ffffff;
 
-  --dy-stamp: #ff5b14;
-  --dy-stamp-ink: #b23c00;
-  --dy-rule: #ddd7ca;
-  --dy-panel: #ebe6db;
+  --dy-accent: #0b3d91;
+  --dy-accent-ink: #0b3d91;
+  --dy-on-accent: #ffffff;
+  --dy-allow: #1a7444;
+  --dy-deny: #b42318;
+  --dy-rule: #e2e7ea;
+  --dy-panel: #f7f8fa;
 }
 
 .sl-markdown-content :is(h1, h2, h3, h4) {
@@ -104,7 +110,7 @@ h1#_top {
 }
 .sl-markdown-content .dy-tablist button[aria-selected='true'] {
   color: var(--sl-color-white);
-  border-bottom-color: var(--dy-stamp);
+  border-bottom-color: var(--dy-accent);
 }
 .sl-markdown-content .dy-tablist button:hover {
   color: var(--sl-color-white);

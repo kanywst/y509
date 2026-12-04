@@ -38,8 +38,8 @@ export default defineConfig({
       social: [{ icon: 'github', label: 'GitHub', href: `https://github.com/${site.owner}/${site.name}` }],
       customCss: [
         '@fontsource-variable/schibsted-grotesk/index.css',
-        '@fontsource/ibm-plex-mono/400.css',
-        '@fontsource/ibm-plex-mono/500.css',
+        '@fontsource/commit-mono/400.css',
+        '@fontsource/commit-mono/500.css',
         './src/styles/theme.css',
         ...(site.css ? [site.css] : []),
       ],
