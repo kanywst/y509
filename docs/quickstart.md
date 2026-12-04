@@ -148,7 +148,10 @@ Without a subcommand, y509 opens the chain in the terminal UI: the certificates 
 y509 testdata/quickstart/chain.pem
 ```
 
-<img src="../demo.gif" alt="y509 TUI showing a certificate chain and its details tabs">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../demo/demo-dark.gif">
+  <img alt="y509 TUI showing a certificate chain and its details tabs" src="../demo/demo-light.gif" width="800">
+</picture>
 
 ## Verify a release
 
