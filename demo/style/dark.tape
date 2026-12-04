@@ -1,0 +1,3 @@
+# Dyokto dark terminal theme: ink background, light-ink text, stamp-orange
+# cursor (BRAND.md). ANSI colours are Catppuccin Mocha.
+Set Theme { "name": "dyokto-dark", "background": "#121214", "foreground": "#ECE7DF", "cursor": "#FF5B14", "selection": "#3A3A40", "black": "#45475A", "red": "#F38BA8", "green": "#A6E3A1", "yellow": "#F9E2AF", "blue": "#89B4FA", "magenta": "#F5C2E7", "cyan": "#94E2D5", "white": "#BAC2DE", "brightBlack": "#6C7086", "brightRed": "#F38BA8", "brightGreen": "#A6E3A1", "brightYellow": "#F9E2AF", "brightBlue": "#89B4FA", "brightMagenta": "#F5C2E7", "brightCyan": "#94E2D5", "brightWhite": "#ECE7DF" }
