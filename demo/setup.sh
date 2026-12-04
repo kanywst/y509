@@ -1,10 +1,13 @@
+# shellcheck shell=bash
 # Sourced, hidden, at the start of demo/demo.tape: builds y509 into a
 # throwaway directory and writes the demo bundle with
 # scripts/gen_demo_certs.go. The bundle is dated from the start of the UTC day
 # with fixed keys, so the story never changes and a render is repeatable
 # within a day. Nothing leaves the machine.
+# Build output goes to build.log: on a cold module cache "go: downloading"
+# lines would scroll the SETUP_OK marker out of what the tape waits on.
 demo_dir=$(mktemp -d "${TMPDIR:-/tmp}/y509-demo.XXXXXX")
-go build -o "$demo_dir/y509" ./cmd/y509 || return 1
+go build -o "$demo_dir/y509" ./cmd/y509 >>"$demo_dir/build.log" 2>&1 || { tail -20 "$demo_dir/build.log"; return 1; }
 go run scripts/gen_demo_certs.go 2>/dev/null || return 1
 export PATH="$demo_dir:$PATH"
 
