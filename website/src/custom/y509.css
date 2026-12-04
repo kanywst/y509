@@ -1,0 +1,65 @@
+/*
+ * y509 docs: the landing page's type and colours (docs/index.html). Dark is
+ * Catppuccin Mocha and light is Catppuccin Latte, the theme the TUI ships.
+ * The fonts are the landing page's own files in docs/fonts/ (SIL OFL 1.1).
+ */
+
+@font-face { font-family: 'Besley'; src: url('../../../docs/fonts/besley-latin-wght-normal.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: 'Public Sans'; src: url('../../../docs/fonts/public-sans-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Public Sans'; src: url('../../../docs/fonts/public-sans-latin-wght-italic.woff2') format('woff2'); font-weight: 100 900; font-style: italic; font-display: swap; }
+
+:root {
+  --sl-font: 'Public Sans', 'Segoe UI', system-ui, sans-serif;
+  --y-font-display: 'Besley', Rockwell, Georgia, serif;
+
+  --sl-color-accent-low: #1e2a44;
+  --sl-color-accent: #89b4fa;
+  --sl-color-accent-high: #cdd6f4;
+  --sl-color-white: #cdd6f4;
+  --sl-color-gray-1: #bac2de;
+  --sl-color-gray-2: #a6adc8;
+  --sl-color-gray-3: #9399b2;
+  --sl-color-gray-4: #7f849c;
+  --sl-color-gray-5: #2b2c3e;
+  --sl-color-gray-6: #12121d;
+  --sl-color-black: #0d0d15;
+
+  --dy-accent: #89b4fa;
+  --dy-accent-ink: #89b4fa;
+  --dy-on-accent: #11111b;
+  --dy-allow: #a6e3a1;
+  --dy-deny: #f38ba8;
+  --dy-rule: #1e1f2e;
+  --dy-panel: #181825;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #dce6fd;
+  --sl-color-accent: #1e66f5;
+  --sl-color-accent-high: #1a4fbf;
+  --sl-color-white: #4c4f69;
+  --sl-color-gray-1: #4c4f69;
+  --sl-color-gray-2: #5c5f77;
+  --sl-color-gray-3: #64677e;
+  --sl-color-gray-4: #8c8fa1;
+  --sl-color-gray-5: #ccd0da;
+  --sl-color-gray-6: #e6e9ef;
+  --sl-color-gray-7: #eff1f5;
+  --sl-color-black: #eff1f5;
+
+  --dy-accent: #1e66f5;
+  --dy-accent-ink: #1e66f5;
+  --dy-on-accent: #ffffff;
+  --dy-allow: #40a02b;
+  --dy-deny: #d20f39;
+  --dy-rule: #dfe3ec;
+  --dy-panel: #ffffff;
+}
+
+/* Headings in Besley, the landing page's display face. */
+.sl-markdown-content :is(h1, h2, h3),
+h1#_top,
+.site-title {
+  font-family: var(--y-font-display);
+  letter-spacing: -0.008em;
+}
