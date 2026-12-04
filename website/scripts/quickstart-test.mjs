@@ -12,7 +12,9 @@
 // - In expected output, a line `...` matches any number of lines, and `[..]`
 //   matches any text within a line.
 // - Every command must exit 0. `<!-- test: exit=N -->` on the line before a
-//   block expects N from the block's last command instead.
+//   block expects N from the block's last command instead, and
+//   `<!-- test: exit=nonzero -->` any failure (for codes that differ between
+//   platforms or tool versions, such as curl's).
 // - `<!-- test: skip -->` on the line before a block skips it (for example a
 //   command that needs a cloud account).
 // - `<!-- test: run -->` on the line before a ```sh block runs its commands too
@@ -116,7 +118,7 @@ try {
         console.log(`skip ${b.file}:${b.line}`);
         continue;
       }
-      const exit = Number(/exit=(\d+)/.exec(b.marker)?.[1] ?? 0);
+      const exit = /exit=nonzero/.test(b.marker) ? 'nonzero' : Number(/exit=(\d+)/.exec(b.marker)?.[1] ?? 0);
       const cmds = parse(b.body);
       for (const [k, c] of cmds.entries()) {
         const want = k === cmds.length - 1 ? exit : 0;
@@ -143,7 +145,7 @@ try {
         const r = spawnSync('bash', ['-o', 'pipefail', '-c', c.cmd], { cwd, env, encoding: 'utf8', timeout });
         const actual = replace(`${r.stdout ?? ''}${r.stderr ?? ''}`).replace(/\n+$/, '').split('\n');
         const expect = c.expect.map(replace);
-        const okCode = r.status === want;
+        const okCode = want === 'nonzero' ? r.status !== 0 && r.status !== null : r.status === want;
         const okOut = expect.length === 0 || matches(expect, actual);
         if (okCode && okOut) {
           console.log(`ok   ${b.file}:${b.line} $ ${c.cmd.split('\n')[0]}`);
