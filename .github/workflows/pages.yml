@@ -1,0 +1,122 @@
+name: pages
+
+# Builds the docs site in website/ from the repository's Markdown, checks its
+# links offline, runs the quick start, and deploys to GitHub Pages from main.
+# Pull requests build and test but never deploy. Template: dyokto/.github docs-site/.
+#
+# y509 differs from the template in one way: https://dyokto.github.io/y509/ is
+# the hand-made landing page in docs/index.html, and the docs site is served
+# under it at /y509/docs/ (site.config.mjs sets base). The build job puts both
+# into one Pages artifact.
+
+on:
+  push:
+    branches: [main]
+    paths: &site-paths
+      - "website/**"
+      - "docs/**"
+      - "*.md"
+      - ".github/workflows/pages.yml"
+      # The quick start builds the binary and its test chain from this commit.
+      - "scripts/gen_quickstart_certs.go"
+      - "cmd/**"
+      - "internal/**"
+      - "pkg/**"
+      - "go.mod"
+      - "go.sum"
+  pull_request:
+    paths: *site-paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: build and check links
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - name: install
+        run: npm ci
+      # `npm run build` runs scripts/sync-docs.mjs first, which copies the
+      # repository Markdown into src/content/docs.
+      - name: build
+        run: npm run build
+      # The landing page at /y509/ and the docs at /y509/docs/, laid out as
+      # Pages serves them, so the link check sees the real paths. The landing
+      # page is self-contained: docs/index.html references no other local file.
+      # Offline: internal links and anchors only, no network.
+      - name: lay out the landing page and the docs under /y509
+        run: |
+          mkdir -p "$RUNNER_TEMP/site/y509"
+          cp ../docs/index.html "$RUNNER_TEMP/site/y509/index.html"
+          cp -R dist "$RUNNER_TEMP/site/y509/docs"
+      - name: check internal links
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: >-
+            --offline
+            --no-progress
+            --include-fragments
+            --root-dir ${{ runner.temp }}/site
+            --index-files index.html
+            ${{ runner.temp }}/site/y509
+          fail: true
+          jobSummary: true
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: github.event_name != 'pull_request'
+        with:
+          path: ${{ runner.temp }}/site/y509
+
+  # Runs every ```console block in docs/quickstart.md against a build from this
+  # commit and fails if a command's exit code or output differs from the page.
+  quickstart:
+    name: quick start runs as written
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: run the quick start
+        working-directory: website
+        run: node scripts/quickstart-test.mjs
+
+  deploy:
+    name: deploy
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [build, quickstart]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

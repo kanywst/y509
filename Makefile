@@ -34,6 +34,12 @@ install:
 demo-certs:
 	@go run scripts/gen_demo_certs.go
 
+# Generate the chain docs/quickstart.md runs against into testdata/quickstart/
+# (not committed; website/scripts/quickstart-test.mjs runs this first).
+.PHONY: quickstart-certs
+quickstart-certs:
+	@go run scripts/gen_quickstart_certs.go
+
 # Refresh the bundled CT log list from Google's all_logs_list.json. Committed,
 # so naming a log in an SCT never needs the network. Run when logs change.
 .PHONY: ct-logs

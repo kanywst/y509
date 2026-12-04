@@ -34,7 +34,7 @@ In scope:
 
 - A panic, hang, or unbounded allocation reached by parsing a malformed certificate or chain, including one sent by a remote server during `y509 <host>:<port>`
 - `y509 validate` exiting `0` for a chain a TLS client would reject, or exiting non-zero for one it would accept. The exit code is a contract that CI depends on
-- The TLS client doing anything beyond the handshake documented in the README
+- The TLS client doing anything beyond the handshake documented in docs/guide/usage.md
 - Writing outside the path the user asked for, via `export`, `--log-file`, or the default log destination
 - Leaking key material or certificate contents to a location more permissive than intended
 

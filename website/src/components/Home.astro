@@ -1,0 +1,158 @@
+---
+// The homepage body: the quick start, rendered from the same docs/quickstart.md
+// as the /quickstart/ page, then the rest of the docs and the security basics.
+import { getEntry, render } from 'astro:content';
+import site from '../../site.config.mjs';
+import { pages, sidebar } from '../../scripts/pages.mjs';
+
+const entry = await getEntry('docs', 'quickstart');
+if (!entry) throw new Error('docs/quickstart.md was not synced');
+const { Content } = await render(entry);
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const url = (p: string) => `${base}${p}`;
+const repo = `https://github.com/${site.owner}/${site.name}`;
+
+// Every other page, grouped as in the sidebar, with the description sync-docs wrote.
+const all = await Promise.all(
+  pages()
+    .filter((p) => p.slug !== 'quickstart')
+    .map(async (p) => ({ p, e: await getEntry('docs', p.slug) })),
+);
+const desc = new Map(all.map(({ p, e }) => [p.slug, { title: e?.data.title ?? p.slug, description: e?.data.description }]));
+type Item = { slug?: string; label?: string; items?: Item[] };
+const groups: { label: string; items: Item[] }[] = [];
+let loose: Item[] = [];
+for (const it of sidebar() as Item[]) {
+  if (it.items) groups.push({ label: it.label!, items: it.items });
+  else if (it.slug !== 'quickstart') loose.push(it);
+}
+if (loose.length) groups.unshift({ label: 'Docs', items: loose });
+---
+
+<div class="home">
+  <section class="qs" aria-labelledby="quick-start">
+    <h2 id="quick-start">Quick start</h2>
+    <div class="sl-markdown-content">
+      <Content />
+    </div>
+  </section>
+
+  <section class="not-content" aria-labelledby="docs">
+    <h2 id="docs">Documentation</h2>
+    <div class="groups">
+      {
+        groups.map((g) => (
+          <div>
+            <h3>{g.label}</h3>
+            <ul>
+              {g.items.map((i) => {
+                const d = desc.get(i.slug!);
+                return (
+                  <li>
+                    <a href={url(`/${i.slug}/`)}>{i.label ?? d?.title}</a>
+                    {d?.description && <span>{d.description}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="not-content" aria-labelledby="security">
+    <h2 id="security">Security</h2>
+    <div class="cols">
+      {
+        site.failClosed !== false && (
+          <div>
+            <h3>Fails closed</h3>
+            <p>{site.failClosed ?? 'Input that cannot be parsed, verified or resolved is a deny. There is no flag that skips verification outside test builds.'}</p>
+          </div>
+        )
+      }
+      <div>
+        <h3>Signed releases</h3>
+        <p>
+          {site.verify ?? 'Release assets are signed keylessly with cosign and carry SLSA build provenance.'}{' '}
+          <a href={`${repo}/releases`}>Releases</a>
+        </p>
+      </div>
+      <div>
+        <h3>Reporting a vulnerability</h3>
+        <p>
+          Use GitHub private vulnerability reporting, not a public issue.{' '}
+          <a href={`${repo}/security/policy`}>Security policy</a>
+        </p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<style>
+  .home {
+    margin-top: 2.5rem;
+  }
+  section {
+    padding-block: 3rem;
+    border-top: 1px solid var(--dy-rule);
+  }
+  h2 {
+    margin: 0 0 1.25rem;
+    font-size: clamp(1.5rem, 1.2rem + 1vw, 1.95rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    color: var(--sl-color-white);
+  }
+  .qs .sl-markdown-content {
+    max-width: 48rem;
+  }
+  /* The quick start page's own headings sit one level under "Quick start". */
+  .qs :global(.sl-markdown-content h2) {
+    font-size: var(--sl-text-xl);
+    margin-top: 2.25rem;
+  }
+  h3 {
+    margin: 0 0 0.6rem;
+    font-size: var(--sl-text-base);
+    font-weight: 650;
+    color: var(--sl-color-white);
+  }
+  p,
+  li {
+    color: var(--sl-color-gray-2);
+    line-height: 1.6;
+    font-size: var(--sl-text-sm);
+  }
+  a {
+    color: var(--sl-color-text-accent);
+    text-underline-offset: 3px;
+  }
+  .groups,
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 2rem 2.5rem;
+  }
+  .groups ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .groups li {
+    margin: 0 0 0.85rem;
+  }
+  .groups li a {
+    display: block;
+    font-weight: 600;
+    font-size: var(--sl-text-base);
+  }
+  .groups li span {
+    display: block;
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+  }
+</style>

@@ -1,0 +1,26 @@
+---
+import Default from '@astrojs/starlight/components/Footer.astro';
+import site from '../../site.config.mjs';
+
+const repo = `https://github.com/${site.owner}/${site.name}`;
+---
+
+<Default />
+<p class="legal">
+  © {site.copyright ?? `${new Date().getFullYear()} The ${site.name} Authors`}. Licensed under{' '}
+  <a href={`${repo}/blob/${site.branch ?? 'main'}/LICENSE`}>{site.license}</a>.
+  Part of <a href={`https://${site.owner}.github.io/`}>{site.owner}</a>.
+</p>
+
+<style>
+  .legal {
+    margin-top: 2.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--sl-color-hairline);
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+  }
+  .legal a {
+    color: inherit;
+  }
+</style>
