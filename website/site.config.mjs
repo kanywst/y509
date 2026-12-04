@@ -26,6 +26,7 @@ export default {
     { src: 'docs/guide/install.md', slug: 'install', group: 'Guides' },
     { src: 'docs/guide/usage.md', slug: 'usage', group: 'Guides' },
     { src: 'docs/guide/validate.md', slug: 'validate', group: 'Guides' },
+    { src: 'docs/guide/paths.md', slug: 'paths', group: 'Guides' },
     { src: 'docs/guide/json.md', slug: 'json', group: 'Guides' },
     { src: 'docs/guide/github-action.md', slug: 'github-action', group: 'Guides' },
     { src: 'docs/guide/tui.md', slug: 'tui', group: 'Guides' },
