@@ -17,6 +17,9 @@ command -v vhs >/dev/null || { echo "render.sh: vhs not found (want $want_vhs)" 
 have_vhs=$(vhs --version | awk '{print $3}')
 if [ "$have_vhs" != "$want_vhs" ]; then
   echo "render.sh: vhs $have_vhs, demos are pinned to $want_vhs" >&2
+  # vhs v0.12.0 played whole tapes and exited 0 without writing the GIF, so
+  # an unpinned vhs is an error where nobody looks at the output.
+  [ -z "${CI:-}" ] || exit 1
 fi
 
 vhs validate demo/demo.tape
@@ -36,9 +39,17 @@ for theme in "${themes[@]}"; do
     echo "Source demo/style/$theme.tape"
     echo "Source demo/demo.tape"
   } >"$wrapper"
+  gif="demo/demo-$theme.gif"
+  # Remove the old GIF first: vhs can print "Creating ..." and exit 0 having
+  # written nothing, and a stale file would then pass the checks below.
+  rm -f "$gif"
   vhs "$wrapper"
-  if command -v gifsicle >/dev/null; then
-    gifsicle -O3 --batch "demo/demo-$theme.gif"
+  if [ ! -s "$gif" ] || [ "$(head -c 4 "$gif")" != "GIF8" ] || [ "$(tail -c 1 "$gif")" != ";" ]; then
+    echo "render.sh: vhs did not write a complete $gif" >&2
+    exit 1
   fi
-  ls -l "demo/demo-$theme.gif"
+  if command -v gifsicle >/dev/null; then
+    gifsicle -O3 --batch "$gif"
+  fi
+  ls -l "$gif"
 done
