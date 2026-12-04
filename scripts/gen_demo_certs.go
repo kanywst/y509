@@ -6,7 +6,7 @@ package main
 import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
-	"crypto/rand"
+	"crypto/sha256"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/pem"
@@ -23,14 +23,29 @@ func main() {
 	log.Println("Successfully generated testdata/demo/certs.pem")
 }
 
+// demoKey derives a fixed P-256 key from a label, so every run writes the
+// same keys and, with deterministic signatures, the same fingerprints.
+// Demo use only: anyone can recompute these keys.
+func demoKey(label string) (*ecdsa.PrivateKey, error) {
+	sum := sha256.Sum256([]byte("y509 demo key: " + label))
+	return ecdsa.ParseRawPrivateKey(elliptic.P256(), sum[:])
+}
+
 func run() error {
+	// Every date is an offset from the start of the current UTC day, so the
+	// story never changes with the calendar (the expired leaf is always
+	// expired, the expiring one always about to expire) and two runs on the
+	// same day write the same bundle. A nil rand makes the ECDSA signatures
+	// deterministic (RFC 6979).
+	now := time.Now().UTC().Truncate(24 * time.Hour)
+
 	// Create output directory
 	if err := os.MkdirAll("testdata/demo", 0755); err != nil {
 		return err
 	}
 
 	// 1. Root CA
-	rootKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	rootKey, err := demoKey("root")
 	if err != nil {
 		return err
 	}
@@ -41,20 +56,20 @@ func run() error {
 			CommonName:   "Y509 Demo Root CA",
 			Organization: []string{"Y509 Demo Org"},
 		},
-		NotBefore:             time.Now().AddDate(-10, 0, 0),
-		NotAfter:              time.Now().AddDate(10, 0, 0),
+		NotBefore:             now.AddDate(-10, 0, 0),
+		NotAfter:              now.AddDate(10, 0, 0),
 		IsCA:                  true,
 		BasicConstraintsValid: true,
 		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
 	}
 
-	rootDer, err := x509.CreateCertificate(rand.Reader, rootTmpl, rootTmpl, &rootKey.PublicKey, rootKey)
+	rootDer, err := x509.CreateCertificate(nil, rootTmpl, rootTmpl, &rootKey.PublicKey, rootKey)
 	if err != nil {
 		return err
 	}
 
 	// 2. Intermediate CA
-	intKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	intKey, err := demoKey("int")
 	if err != nil {
 		return err
 	}
@@ -65,14 +80,14 @@ func run() error {
 			CommonName:   "Y509 Demo Intermediate",
 			Organization: []string{"Y509 Demo Org"},
 		},
-		NotBefore:             time.Now().AddDate(-5, 0, 0),
-		NotAfter:              time.Now().AddDate(5, 0, 0),
+		NotBefore:             now.AddDate(-5, 0, 0),
+		NotAfter:              now.AddDate(5, 0, 0),
 		IsCA:                  true,
 		BasicConstraintsValid: true,
 		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
 	}
 
-	intDer, err := x509.CreateCertificate(rand.Reader, intTmpl, rootTmpl, &intKey.PublicKey, rootKey)
+	intDer, err := x509.CreateCertificate(nil, intTmpl, rootTmpl, &intKey.PublicKey, rootKey)
 	if err != nil {
 		return err
 	}
@@ -81,7 +96,7 @@ func run() error {
 
 	// Helper to create leaf certs
 	createLeaf := func(cn string, days int, sn int64) ([]byte, error) {
-		key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+		key, err := demoKey(cn)
 		if err != nil {
 			return nil, err
 		}
@@ -89,12 +104,12 @@ func run() error {
 		var notBefore, notAfter time.Time
 		if days < 0 {
 			// Expired: valid from [now + days - 365] to [now + days]
-			notAfter = time.Now().AddDate(0, 0, days)
+			notAfter = now.AddDate(0, 0, days)
 			notBefore = notAfter.AddDate(-1, 0, 0)
 		} else {
 			// Valid/Expiring: valid from [now - 1 day] to [now + days]
-			notBefore = time.Now().AddDate(0, 0, -1)
-			notAfter = time.Now().AddDate(0, 0, days)
+			notBefore = now.AddDate(0, 0, -1)
+			notAfter = now.AddDate(0, 0, days)
 		}
 
 		tmpl := &x509.Certificate{
@@ -110,7 +125,7 @@ func run() error {
 			DNSNames:    []string{cn, "internal.demo"},
 		}
 
-		return x509.CreateCertificate(rand.Reader, tmpl, intCert, &key.PublicKey, intKey)
+		return x509.CreateCertificate(nil, tmpl, intCert, &key.PublicKey, intKey)
 	}
 
 	// 3. Valid Leaf (1 year)
