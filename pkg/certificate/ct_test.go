@@ -18,7 +18,7 @@ const argon2026h1 = "DleUvPOuqT4zGyyZB7P3kN+bwj1xMiXdIaklrGHFTiE="
 
 // serializedSCT builds one v1 SCT: version, log ID, timestamp, empty
 // extensions and a stand-in signature, which is never checked.
-func serializedSCT(t *testing.T, logID []byte, ts time.Time) []byte {
+func serializedSCT(t testing.TB, logID []byte, ts time.Time) []byte {
 	t.Helper()
 	b := []byte{0}
 	b = append(b, logID...)
