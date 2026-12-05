@@ -7,6 +7,8 @@ export default {
   // under it. .github/workflows/pages.yml puts both in one Pages artifact.
   base: '/y509/docs',
   license: 'Apache-2.0',
+  // The landing page's fonts and Catppuccin colours.
+  css: './src/custom/y509.css',
   description:
     'A TUI and CLI for X.509 certificate chains: checks whether a chain verifies, and whether it was served correctly.',
   tagline: ['Verifies the chain.', 'Then checks how it was served.'],

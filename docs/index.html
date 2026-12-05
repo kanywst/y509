@@ -3,11 +3,25 @@
 <title>y509 Certificate Inspector</title>
 <meta name="description" content="A terminal UI for X.509 certificate chains. Reads a chain from a file, a live TLS handshake, or stdin, and reports both whether it verifies and whether it was served correctly.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/besley-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 
 <style>
+/* ------------------------------------------------------------------ *
+ * type, self-hosted from docs/fonts/ (all SIL OFL 1.1)
+ * Besley, a Clarendon, the face cut for notices and proclamations,
+ *   for headings. Public Sans, the US Web Design System's face for
+ *   government forms, for text. Commit Mono for the terminal: it has
+ *   the box-drawing glyphs the chain trees use, which most webfont
+ *   monos leave out, and its cell is .6em like the app's.
+ * ------------------------------------------------------------------ */
+@font-face { font-family: "Besley"; src: url("fonts/besley-latin-wght-normal.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "Public Sans"; src: url("fonts/public-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Public Sans"; src: url("fonts/public-sans-latin-wght-italic.woff2") format("woff2"); font-weight: 100 900; font-style: italic; font-display: swap; }
+@font-face { font-family: "Commit Mono"; src: url("fonts/commit-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Commit Mono"; src: url("fonts/commit-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Commit Mono"; src: url("fonts/commit-mono-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+
 /* ------------------------------------------------------------------ *
  * y509 — tokens
  * Dark is the default world: the tool ships Catppuccin Mocha, so the
@@ -32,9 +46,9 @@
 
   --radius: 10px;   /* matches BorderRadius 10 in demo.tape */
 
-  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
-  --font-body:    "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
-  --font-mono:    "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-display: "Besley", Rockwell, Georgia, serif;
+  --font-body:    "Public Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono:    "Commit Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   /* The terminal is a screenshot of a terminal. It does not change
      with the page theme, in either direction. Each token is the theme key
@@ -121,11 +135,10 @@ a { color: inherit; }
 
 h1, h2, h3 {
   font-family: var(--font-display);
-  font-variation-settings: "wdth" 112;
   text-wrap: balance;
   margin: 0;
-  line-height: 1.04;
-  letter-spacing: -.018em;
+  line-height: 1.08;
+  letter-spacing: -.008em;
 }
 
 p { margin: 0; }
@@ -269,10 +282,9 @@ p code, li code, td code {
 .hero h1 {
   font-size: clamp(36px, 5.6vw, 68px);
   font-weight: 700;
-  font-variation-settings: "wdth" 118;
   max-width: 17ch;
   margin: 22px 0 0;
-  letter-spacing: -.026em;
+  letter-spacing: -.015em;
 }
 .hero h1 em {
   font-style: normal;
@@ -492,7 +504,7 @@ p code, li code, td code {
 }
 .lhead .s { width: 22px; }
 /* Six bar cells plus a space plus up to four digits and a "d": at 12.5px
-   JetBrains Mono that is 11 cells, so the column has to be 11 × .6em wide
+   Commit Mono that is 11 cells, so the column has to be 11 × .6em wide
    or a four-digit row spills over the pane border. */
 .lhead .e { width: 92px; text-align: left; }
 
@@ -811,7 +823,7 @@ table.exit tr.t2 td:first-child { color: var(--bad); }
 
 /* cta */
 .cta { text-align: center; padding-block: 108px; }
-.cta h2 { font-size: clamp(30px, 4.6vw, 56px); font-weight: 800; font-variation-settings: "wdth" 106; }
+.cta h2 { font-size: clamp(30px, 4.6vw, 56px); font-weight: 800; }
 .cta .lede { margin: 20px auto 0; text-align: center; }
 .cta__row { margin-top: 34px; display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
 .btn {

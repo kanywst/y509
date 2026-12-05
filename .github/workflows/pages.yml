@@ -59,12 +59,13 @@ jobs:
         run: npm run build
       # The landing page at /y509/ and the docs at /y509/docs/, laid out as
       # Pages serves them, so the link check sees the real paths. The landing
-      # page is self-contained: docs/index.html references no other local file.
+      # page references no local file but its fonts in docs/fonts/.
       # Offline: internal links and anchors only, no network.
       - name: lay out the landing page and the docs under /y509
         run: |
           mkdir -p "$RUNNER_TEMP/site/y509"
           cp ../docs/index.html "$RUNNER_TEMP/site/y509/index.html"
+          cp -R ../docs/fonts "$RUNNER_TEMP/site/y509/fonts"
           cp -R dist "$RUNNER_TEMP/site/y509/docs"
       - name: check internal links
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
