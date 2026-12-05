@@ -1,18 +1,25 @@
-name: Demo
+# Renders the README demo (demo/demo.tape, see dyokto/.github demo-kit) on
+# pull requests that touch it or the code it runs, and uploads the GIFs so a
+# reviewer can watch them. The render fails when the demo's setup fails or a
+# command does not return to the prompt, so a demo that drifted from the code
+# breaks this job. CI never commits: the GIFs in the repository come from
+# demo/render.sh, run by the author of the pull request.
+name: demo
 
 on:
-  push:
-    branches: [main]
+  pull_request:
     paths:
-      - 'demo.tape'
-      - 'cmd/**'
-      - 'internal/**'
-      - 'pkg/**'
-      - 'scripts/gen_demo_certs.go'
-      - '.github/workflows/demo.yml'
+      - "demo/**"
+      - "cmd/**"
+      - "internal/**"
+      - "pkg/**"
+      - "scripts/gen_demo_certs.go"
+      - "go.mod"
+      - "go.sum"
+      - ".github/workflows/demo.yml"
+  workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: demo-${{ github.ref }}
@@ -20,74 +27,32 @@ concurrency:
 
 jobs:
   render:
-    runs-on: ubuntu-latest
+    name: render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The toolchain the demo's setup.sh builds with. Go shown; for Rust use
+      # dtolnay/rust-toolchain, for Zig mlugg/setup-zig, pinned as in ci.yml.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-
-      - name: Install ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
-
-      - name: Install ttyd
-        run: |
-          curl -L -o /tmp/ttyd https://github.com/tsl0922/ttyd/releases/latest/download/ttyd.x86_64
-          chmod +x /tmp/ttyd
-          sudo mv /tmp/ttyd /usr/local/bin/ttyd
-
-      - name: Install vhs
-        # Held at v0.11.0: v0.12.0 encodes nothing. It plays the whole tape,
-        # prints "Creating demo.gif..." and exits 0 without writing the file,
-        # on this runner and against ffmpeg 6 and 9 alike, so it is vhs rather
-        # than the encoder. Revisit when a release renders again.
-        #
-        # GOTOOLCHAIN is scoped to this step because vhs can require a newer Go
-        # than y509's own floor, and setup-go otherwise pins it to the go.mod
-        # version for the whole job.
-        env:
-          GOTOOLCHAIN: auto
-        run: go install github.com/charmbracelet/vhs@v0.11.0
-
-      - name: Render demo.gif
-        # vhs can print "Creating demo.gif..." and exit 0 having written
-        # nothing, which is how v0.12.0 went unnoticed: the next step reads the
-        # untouched file as "unchanged" and the job goes green while demo.gif
-        # rots. Remove it first and inspect what comes back, rather than
-        # comparing timestamps -- a half-encoded file has a fresh mtime too.
-        run: |
-          rm -f demo.gif
-          vhs demo.tape
-          if [ ! -s demo.gif ] ||
-             [ "$(head -c 4 demo.gif)" != "GIF8" ] ||
-             [ "$(tail -c 1 demo.gif)" != ";" ]; then
-            echo "::error::vhs did not write a usable demo.gif"
-            exit 1
-          fi
-
-      - name: Commit and push if demo.gif changed
-        run: |
-          if git diff --quiet -- demo.gif; then
-            echo "demo.gif unchanged, nothing to commit"
-            exit 0
-          fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add demo.gif
-          git commit -m "chore(demo): refresh demo.gif"
-          # main can move while vhs renders (a release commit, a merge), and a
-          # plain push is then rejected as non-fast-forward. Only demo.gif is
-          # in this commit and this workflow is the only writer of it, so
-          # replaying it on top of the new main is safe.
-          for attempt in 1 2 3; do
-            if git push origin HEAD:main; then
-              exit 0
-            fi
-            echo "push rejected (attempt ${attempt}), rebasing onto origin/main"
-            git fetch origin main
-            git rebase origin/main
-          done
-          echo "::error::could not push demo.gif after 3 attempts"
-          exit 1
+      # Installs vhs with ttyd, ffmpeg and JetBrains Mono. Pinned to the vhs
+      # the demos are written for; vhs v2 drops ttyd and Chrome and needs
+      # vhs-action v3.
+      - uses: charmbracelet/vhs-action@f6d7db07a432fcd3b06772628d36a57f96d95dcf # v2.1.1
+        with:
+          version: v0.12.1
+      - name: Install gifsicle
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gifsicle
+      - name: Render
+        run: demo/render.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: demo
+          path: demo/demo-*.gif
+          retention-days: 14

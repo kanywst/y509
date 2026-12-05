@@ -61,8 +61,7 @@ coverage.html
 *.key
 *.p12
 *.pfx
-# demo.tape drives the export popup, which drops a demo-cert.der in the working
-# directory on every render.
+# The export popup writes a .der into the working directory.
 *.der
 !testdata/**/*.pem
 !testdata/**/*.crt
@@ -74,6 +73,7 @@ testdata/demo/certs.pem
 testdata/quickstart/
 
 # Demo recording artifacts
+demo/.render-*.tape
 *.mp4
 *.webm
 

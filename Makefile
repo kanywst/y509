@@ -147,6 +147,12 @@ run: build-dev demo-certs
 demo: build-dev demo-certs
 	./$(BINARY_NAME) testdata/demo/certs.pem
 
+# Re-render demo/demo-dark.gif and demo/demo-light.gif for the README.
+# Needs vhs v0.12.1; see demo/render.sh.
+.PHONY: demo-gif
+demo-gif:
+	demo/render.sh
+
 # Format code
 .PHONY: fmt
 fmt:
@@ -182,6 +188,7 @@ help:
 	@echo "  version      - Show version information"
 	@echo "  run          - Build and run with test data"
 	@echo "  demo         - Same as run"
+	@echo "  demo-gif     - Re-render the README demo GIFs with vhs"
 	@echo "  completions  - Regenerate the shell completion scripts"
 	@echo "  trust-stores - Regenerate the bundled trust store snapshots (network)"
 	@echo "  fmt          - Format code"
